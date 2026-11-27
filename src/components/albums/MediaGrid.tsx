@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
+import { deleteMediaAction, setCoverAction } from "@/server/album-actions";
 import { VideoPlayer } from "./VideoPlayer";
 
 export type GridItem = {
@@ -26,8 +29,21 @@ const SLIDESHOW_MS = 5000;
 
 const move = (i: number | null, dir: 1 | -1, count: number) => (i === null ? i : (i + dir + count) % count);
 
-/** Album grid plus a full-screen viewer (EF-142): arrows, swipe, Esc, slideshow, preloads the next 3. */
-export function MediaGrid({ items }: { items: GridItem[] }) {
+/**
+ * Album grid plus a full-screen viewer (EF-142): arrows, swipe, Esc, slideshow, preloads the next 3.
+ * With `editable`, the album owner can delete items and pick the cover (EF-143).
+ */
+export function MediaGrid({
+  items,
+  albumId,
+  editable = false,
+  coverId = null,
+}: {
+  items: GridItem[];
+  albumId?: string;
+  editable?: boolean;
+  coverId?: string | null;
+}) {
   const viewable = items.filter((m) => m.status === "READY" && (m.display || m.stream));
   const [index, setIndex] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -76,13 +92,30 @@ export function MediaGrid({ items }: { items: GridItem[] }) {
 
   const current = index === null ? null : viewable[index];
 
+  const [deleting, setDeleting] = useState<GridItem | null>(null);
+  const [busy, start] = useTransition();
+  const [note, setNote] = useState<string | null>(null);
+  const confirmDelete = () =>
+    start(async () => {
+      if (!deleting || !albumId) return;
+      if (current?.id === deleting.id) close();
+      await deleteMediaAction(albumId, deleting.id);
+      setDeleting(null);
+    });
+  const makeCover = (id: string) =>
+    start(async () => {
+      if (!albumId) return;
+      const res = await setCoverAction(albumId, id);
+      setNote(res.error ?? "Album cover updated.");
+    });
+
   return (
     <>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {items.map((m) => (
           <li
             key={m.id}
-            className="relative aspect-square overflow-hidden rounded-tile bg-surface"
+            className="group relative aspect-square overflow-hidden rounded-tile bg-surface"
             data-media-status={m.status}
           >
             {m.status === "READY" && m.thumb ? (
@@ -104,7 +137,7 @@ export function MediaGrid({ items }: { items: GridItem[] }) {
                 ) : null}
               </button>
             ) : (
-              <div className="grid size-full place-items-center p-2 text-center text-xs text-text-muted">
+              <div className="grid size-full place-items-center p-2 pb-10 text-center text-xs text-text-muted">
                 <span>
                   {m.type === "VIDEO" ? "Video" : "Photo"}
                   <br />
@@ -112,9 +145,49 @@ export function MediaGrid({ items }: { items: GridItem[] }) {
                 </span>
               </div>
             )}
+            {editable && coverId === m.id ? (
+              <span className="pointer-events-none absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold">
+                Cover
+              </span>
+            ) : null}
+            {editable ? (
+              <button
+                type="button"
+                onClick={() => setDeleting(m)}
+                aria-label={`Delete this ${m.type === "VIDEO" ? "video" : "photo"}`}
+                className="absolute top-2 right-2 rounded-full bg-black/70 p-1.5 opacity-100 transition-opacity hover:bg-danger focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+              >
+                <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-none stroke-current stroke-2">
+                  <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                </svg>
+              </button>
+            ) : null}
           </li>
         ))}
       </ul>
+      {note ? (
+        <p role="status" className="text-sm text-text-muted">
+          {note}
+        </p>
+      ) : null}
+
+      <Modal
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title={`Delete this ${deleting?.type === "VIDEO" ? "video" : "photo"}?`}
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setDeleting(null)}>
+              Cancel
+            </Button>
+            <Button variant="danger" disabled={busy} onClick={confirmDelete}>
+              {busy ? "Deleting…" : "Delete"}
+            </Button>
+          </>
+        }
+      >
+        It disappears from this album for everyone, along with its thumbnails. This can&apos;t be undone here.
+      </Modal>
 
       <dialog
         ref={dialog}
@@ -142,6 +215,25 @@ export function MediaGrid({ items }: { items: GridItem[] }) {
                 {index! + 1} / {viewable.length}
               </span>
               <div className="flex gap-2">
+                {editable ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy || coverId === current.id}
+                      onClick={() => makeCover(current.id)}
+                      className="rounded bg-white/15 px-3 py-2 text-sm hover:bg-white/25 disabled:opacity-50"
+                    >
+                      {coverId === current.id ? "Album cover" : "Use as cover"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleting(current)}
+                      className="rounded bg-white/15 px-3 py-2 text-sm hover:bg-danger"
+                    >
+                      Delete
+                    </button>
+                  </>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => setPlaying((p) => !p)}

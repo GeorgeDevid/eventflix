@@ -146,3 +146,17 @@ export async function abortMediaUpload(
 export function getPlayableVideo(be: Backend, viewer: Viewer, mediaId: string) {
   return be.query(api.media.playableVideo, { viewerId: viewer.id, mediaId });
 }
+
+// ---------- owner edits (EF-143) ----------
+
+export type ObjectRemover = (mediaId: string, originalKey: string) => Promise<void>;
+
+/** Deletes one photo or video, then its S3 files. Only the album owner can. */
+export async function deleteMediaItem(be: Backend, viewer: Viewer, mediaId: string, remove: ObjectRemover) {
+  const { originalKey } = await be.mutation(api.media.deleteItem, { viewerId: viewer.id, mediaId });
+  await remove(mediaId, originalKey);
+}
+
+export async function setAlbumCover(be: Backend, viewer: Viewer, mediaId: string) {
+  await be.mutation(api.media.setCover, { viewerId: viewer.id, mediaId });
+}

@@ -125,6 +125,7 @@ export const getForViewer = serverQuery({
     return {
       ...rest,
       description: album.description ?? null,
+      coverMediaId: (album.coverMediaId ?? null) as string | null,
       allowDownload: album.allowDownload,
       items: visible,
       canEdit: canEditAlbum(viewer, accessFields(album)),

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { TrashButton, VisibilitySwitch } from "@/components/albums/AlbumControls";
+import { EditAlbumButton, TrashButton, VisibilitySwitch } from "@/components/albums/AlbumControls";
 import { NavBar } from "@/components/browse/NavBar";
 import { Badge } from "@/components/ui/Badge";
 import { RowSkeleton } from "@/components/ui/Skeleton";
@@ -82,7 +82,10 @@ async function Album({ params }: { params: PageProps<"/albums/[id]">["params"] }
         {album.canEdit && !album.deletedAt ? (
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-surface p-4">
             <VisibilitySwitch albumId={album.id} visibility={album.visibility} title={album.title} />
-            <TrashButton albumId={album.id} title={album.title} />
+            <div className="flex flex-wrap gap-2">
+              <EditAlbumButton albumId={album.id} title={album.title} description={album.description} />
+              <TrashButton albumId={album.id} title={album.title} />
+            </div>
           </div>
         ) : null}
       </header>
@@ -93,7 +96,12 @@ async function Album({ params }: { params: PageProps<"/albums/[id]">["params"] }
         {items.length === 0 ? (
           <p className="text-text-muted">Nothing here yet.</p>
         ) : (
-          <MediaGrid items={items} />
+          <MediaGrid
+            items={items}
+            albumId={album.id}
+            editable={album.canEdit && !album.deletedAt}
+            coverId={album.coverMediaId}
+          />
         )}
       </section>
     </div>

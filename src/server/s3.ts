@@ -3,13 +3,15 @@ import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { PART_SIZE, partCount } from "@/lib/media";
+import { derivedKeys, PART_SIZE, partCount } from "@/lib/media";
 import { awsCredentials } from "./aws-credentials";
 import { env } from "./env";
 
@@ -126,4 +128,32 @@ export async function s3ViewUrl(key: string, ttlSeconds = DOWNLOAD_URL_TTL) {
   return getSignedUrl(s3(), new GetObjectCommand({ Bucket: env.bucket, Key: key }), {
     expiresIn: ttlSeconds,
   });
+}
+
+/**
+ * Removes a deleted item's original and everything made from it (EF-143). Best effort: the bucket
+ * keeps old versions for a while (versioning + lifecycle), so a failure here loses nothing.
+ */
+export async function deleteMediaObjects(mediaId: string, originalKey: string) {
+  const keys = new Set([originalKey]);
+  const prefix = derivedKeys(mediaId).prefix;
+  try {
+    let token: string | undefined;
+    do {
+      const page = await s3().send(
+        new ListObjectsV2Command({ Bucket: env.bucket, Prefix: prefix, ContinuationToken: token }),
+      );
+      for (const o of page.Contents ?? []) if (o.Key) keys.add(o.Key);
+      token = page.NextContinuationToken;
+    } while (token);
+  } catch (err) {
+    console.error(`Couldn't list ${prefix}`, err);
+  }
+  await Promise.all(
+    [...keys].map((Key) =>
+      s3()
+        .send(new DeleteObjectCommand({ Bucket: env.bucket, Key }))
+        .catch((err) => console.error(`Couldn't delete ${Key}`, err)),
+    ),
+  );
 }

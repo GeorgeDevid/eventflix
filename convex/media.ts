@@ -3,11 +3,11 @@
  * S3 work (presigning, completing multipart uploads, transcoding) stays on the Next.js server.
  */
 import { v } from "convex/values";
-import { canUpload, canView } from "../src/lib/access";
+import { canEditAlbum, canUpload, canView } from "../src/lib/access";
 import { checkUpload, MAX_FILES_PER_BATCH, originalKey } from "../src/lib/media";
 import type { QueryCtx } from "./_generated/server";
 import { accessFields, ownAlbum } from "./albums";
-import { albumError, idOf, loadViewer, notFound, serverMutation, serverQuery } from "./lib";
+import { albumError, audit, idOf, loadViewer, notFound, serverMutation, serverQuery } from "./lib";
 
 /** Creates an UPLOADING row per accepted file. The caller presigns S3 uploads for the returned keys. */
 export const startUploads = serverMutation({
@@ -163,5 +163,60 @@ export const videoReady = serverMutation({
     if (!item || item.type !== "VIDEO" || item.status !== "PROCESSING") return false;
     await ctx.db.patch(item._id, { status: "READY", ...fields });
     return true;
+  },
+});
+
+// ---------- album owner edits (EF-143) ----------
+
+async function ownedItem(ctx: QueryCtx, viewerId: string, mediaId: string) {
+  const viewer = await loadViewer(ctx, viewerId);
+  const item = await ctx.db.get(idOf(ctx, "mediaItems", mediaId));
+  const album = item ? await ctx.db.get(item.albumId) : null;
+  if (!item || !album || !canEditAlbum(viewer, accessFields(album))) throw notFound();
+  return { viewer, item, album };
+}
+
+/** Deletes one photo or video. Returns its original key so the caller can remove the S3 files. */
+export const deleteItem = serverMutation({
+  args: { viewerId: v.string(), mediaId: v.string() },
+  handler: async (ctx, { viewerId, mediaId }) => {
+    const { viewer, item, album } = await ownedItem(ctx, viewerId, mediaId);
+    await ctx.db.delete(item._id);
+
+    const counted = item.status !== "UPLOADING";
+    let coverMediaId = album.coverMediaId;
+    if (coverMediaId === item._id) {
+      const rest = await ctx.db
+        .query("mediaItems")
+        .withIndex("by_album", (q) => q.eq("albumId", album._id))
+        .collect();
+      coverMediaId = (rest.find((m) => m.status === "READY") ?? rest.find((m) => m.status !== "UPLOADING"))
+        ?._id;
+    }
+    await ctx.db.patch(album._id, {
+      itemCount: counted ? Math.max(0, album.itemCount - 1) : album.itemCount,
+      bytesTotal: counted ? Math.max(0, album.bytesTotal - item.bytes) : album.bytesTotal,
+      coverMediaId,
+    });
+    // An event banner can't point at a deleted item.
+    for (const e of await ctx.db.query("events").collect()) {
+      if (e.coverMediaId === item._id || e.heroMediaId === item._id) {
+        await ctx.db.patch(e._id, {
+          coverMediaId: e.coverMediaId === item._id ? undefined : e.coverMediaId,
+          heroMediaId: e.heroMediaId === item._id ? undefined : e.heroMediaId,
+        });
+      }
+    }
+    await audit(ctx, viewer.user._id, "media.deleted", "MediaItem", item._id, { albumId: album._id });
+    return { mediaId: item._id as string, originalKey: item.originalKey };
+  },
+});
+
+export const setCover = serverMutation({
+  args: { viewerId: v.string(), mediaId: v.string() },
+  handler: async (ctx, { viewerId, mediaId }) => {
+    const { item, album } = await ownedItem(ctx, viewerId, mediaId);
+    if (item.status !== "READY") throw albumError("Pick a photo or video that has finished processing.");
+    await ctx.db.patch(album._id, { coverMediaId: item._id });
   },
 });

@@ -6,7 +6,10 @@ import {
   AlbumError,
   completeMediaUpload,
   createAlbum,
+  deleteMediaItem,
   getAlbumForViewer,
+  renameAlbum,
+  setAlbumCover,
   listMyAlbums,
   restoreAlbum,
   setVisibility,
@@ -170,5 +173,47 @@ describe("albums on Convex", () => {
   it("malformed or missing ids look the same as albums you can't see", async () => {
     await expect(getAlbumForViewer(be, anu, "not-an-id")).rejects.toBeInstanceOf(NotFoundError);
     await expect(setVisibility(be, anu, "123", "PUBLIC")).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("owners rename albums and delete items; counts, cover and S3 cleanup follow", async () => {
+    const { id } = await createAlbum(be, anu, { eventId, title: "Photos" });
+    await expect(renameAlbum(be, george, id, "Mine now")).rejects.toBeInstanceOf(NotFoundError);
+    await expect(renameAlbum(be, anu, id, "  ")).rejects.toBeInstanceOf(AlbumError);
+    await renameAlbum(be, anu, id, "Haldi — Anu's phone", "Morning of the wedding");
+    expect(await getAlbumForViewer(be, anu, id)).toMatchObject({
+      title: "Haldi — Anu's phone",
+      description: "Morning of the wedding",
+    });
+
+    const { accepted } = await startUploads(
+      be,
+      anu,
+      id,
+      [
+        { name: "a.jpg", type: "image/jpeg", size: 5 },
+        { name: "b.jpg", type: "image/jpeg", size: 7 },
+      ],
+      planner,
+    );
+    const noop = vi.fn().mockResolvedValue(undefined);
+    for (const a of accepted) await completeMediaUpload(be, anu, a.mediaId, {}, noop);
+    await t.run(async (ctx) => {
+      for (const a of accepted) await ctx.db.patch(a.mediaId as Id<"mediaItems">, { status: "READY" });
+    });
+    const [first, second] = accepted.map((a) => a.mediaId);
+    expect((await getAlbumForViewer(be, anu, id)).coverMediaId).toBe(first);
+
+    await setAlbumCover(be, anu, second);
+    expect((await getAlbumForViewer(be, anu, id)).coverMediaId).toBe(second);
+
+    const remove = vi.fn().mockResolvedValue(undefined);
+    await expect(deleteMediaItem(be, george, second, remove)).rejects.toBeInstanceOf(NotFoundError);
+    await deleteMediaItem(be, anu, second, remove);
+    expect(remove).toHaveBeenCalledWith(second, accepted[1].plan.key);
+    const after = await getAlbumForViewer(be, anu, id);
+    expect(after).toMatchObject({ itemCount: 1, coverMediaId: first });
+    expect(after.items.map((m) => m.id)).toEqual([first]);
+    const album = await t.run((ctx) => ctx.db.get(id as Id<"albums">));
+    expect(album?.bytesTotal).toBe(5);
   });
 });
