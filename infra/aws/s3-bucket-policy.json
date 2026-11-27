@@ -1,0 +1,29 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CloudFrontReadsDerivedMediaOnly",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudfront.amazonaws.com" },
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::my-bucket-629690103049-us-east-2/derived/*",
+        "arn:aws:s3:::my-bucket-629690103049-us-east-2/avatars/*"
+      ],
+      "Condition": {
+        "StringEquals": { "AWS:SourceArn": "arn:aws:cloudfront::629690103049:distribution/E3VONTNIH8O4D8" }
+      }
+    },
+    {
+      "Sid": "DenyInsecureTransport",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::my-bucket-629690103049-us-east-2",
+        "arn:aws:s3:::my-bucket-629690103049-us-east-2/*"
+      ],
+      "Condition": { "Bool": { "aws:SecureTransport": "false" } }
+    }
+  ]
+}

@@ -22,13 +22,23 @@
       "Effect": "Allow",
       "Action": "s3:ListBucket",
       "Resource": "arn:aws:s3:::my-bucket-629690103049-us-east-2",
-      "Condition": { "StringLike": { "s3:prefix": ["originals/*", "derived/*", "avatars/*"] } }
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": ["originals/*", "derived/*", "avatars/*"]
+        }
+      }
     },
     {
       "Sid": "EventflixListMultipart",
       "Effect": "Allow",
       "Action": "s3:ListBucketMultipartUploads",
       "Resource": "arn:aws:s3:::my-bucket-629690103049-us-east-2"
+    },
+    {
+      "Sid": "EventflixReadConfig",
+      "Effect": "Allow",
+      "Action": ["ssm:GetParameter", "ssm:GetParameters"],
+      "Resource": "arn:aws:ssm:us-east-2:629690103049:parameter/eventflix/*"
     }
   ]
 }

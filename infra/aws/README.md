@@ -2,7 +2,21 @@
 
 Project Region **us-east-2**. Bucket **my-bucket-629690103049-us-east-2**. Everything here is config-as-code so the bucket can be rebuilt the same way.
 
-**Applied 27 Nov 2026** through the AWS connector: public access block, ownership, SSE-S3 (already on), versioning, CORS, lifecycle and the tag `project=eventflix`. The IAM policy exists as `arn:aws:iam::629690103049:policy/EventflixAppS3Access` and is not attached to anything yet. The project is on the AWS Free plan (USD 100 credits); check that MediaConvert is available on it before EF-123.
+**Applied 27 Nov 2026** through the AWS connector: public access block, ownership, SSE-S3 (already on), versioning, CORS, lifecycle and the tag `project=eventflix`. The IAM policy exists as `arn:aws:iam::629690103049:policy/EventflixAppS3Access` (v2, adds read access to `/eventflix/*` parameters) and is not attached to anything yet.
+
+**CloudFront** (created 27 Nov 2026):
+
+| Item             | Value                                                                                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Distribution     | `E3VONTNIH8O4D8` → `d2k50t71ye9zxv.cloudfront.net`, price class 200 (includes India), HTTP/2+3                                                  |
+| Origin access    | OAC `E10XL1X508VYLN`; bucket policy in `s3-bucket-policy.json` lets it read `derived/` and `avatars/` only                                      |
+| Viewer access    | Signed URLs required (key group `aad672f6-81c8-4a0d-8b05-b2954d87f7b4`, public key `K3V72IE9C3NKF4`)                                            |
+| Private key      | SSM SecureString `/eventflix/cloudfront/private-key`. Generated inside AWS by a one-time Lambda that was deleted afterwards; it never left AWS. |
+| Other parameters | `/eventflix/cloudfront/domain`, `/key-pair-id`, `/distribution-id`                                                                              |
+
+To rotate the key: generate a new pair, add the public key to the key group, deploy the app with the new key, then remove the old public key.
+
+**Account plan:** AWS Free plan (USD 100 credits, until May 2027). AWS Elemental MediaConvert is **not available** on the new AWS experience, so video processing (EF-123) uses ffmpeg on Lambda (clips) and ECS Fargate (long videos) instead.
 
 | File                          | What it sets                                                                                                                     |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |

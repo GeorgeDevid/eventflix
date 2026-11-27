@@ -22,6 +22,8 @@ echo "✓ default encryption SSE-S3"
 echo "✓ versioning on"
 "${AWS[@]}" s3api put-bucket-cors --bucket "$BUCKET" --cors-configuration file://s3-cors.json
 echo "✓ CORS for browser uploads"
+"${AWS[@]}" s3api put-bucket-policy --bucket "$BUCKET" --policy file://s3-bucket-policy.json
+echo "✓ bucket policy: CloudFront reads derived/ + avatars/, HTTPS only"
 "${AWS[@]}" s3api put-bucket-lifecycle-configuration --bucket "$BUCKET" --lifecycle-configuration file://s3-lifecycle.json
 echo "✓ lifecycle: abort stalled uploads 7d, originals → Glacier IR at 90d, old versions expire 30d"
 
