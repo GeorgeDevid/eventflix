@@ -2,7 +2,7 @@
   "CORSRules": [
     {
       "ID": "eventflix-browser-uploads",
-      "AllowedOrigins": ["http://localhost:3000", "https://*.vercel.app"],
+      "AllowedOrigins": ["https://eventflix-jet.vercel.app", "http://localhost:3000"],
       "AllowedMethods": ["PUT", "GET", "HEAD"],
       "AllowedHeaders": ["*"],
       "ExposeHeaders": ["ETag"],
