@@ -14,7 +14,9 @@ export const startUploads = serverMutation({
   args: {
     viewerId: v.string(),
     albumId: v.string(),
-    files: v.array(v.object({ name: v.string(), type: v.string(), size: v.number() })),
+    files: v.array(
+      v.object({ name: v.string(), type: v.string(), size: v.number(), fingerprint: v.optional(v.string()) }),
+    ),
   },
   handler: async (ctx, { viewerId, albumId, files }) => {
     const viewer = await loadViewer(ctx, viewerId);
@@ -24,14 +26,35 @@ export const startUploads = serverMutation({
     if (files.length === 0) throw albumError("No files.");
     if (files.length > MAX_FILES_PER_BATCH) throw albumError(`Up to ${MAX_FILES_PER_BATCH} files at a time.`);
 
-    const accepted: { mediaId: string; name: string; key: string; type: string; size: number }[] = [];
-    const rejected: { name: string; message: string }[] = [];
-    for (const f of files) {
+    const accepted: {
+      index: number;
+      mediaId: string;
+      name: string;
+      key: string;
+      type: string;
+      size: number;
+    }[] = [];
+    const rejected: { index: number; name: string; message: string; duplicate?: boolean }[] = [];
+    const seen = new Set<string>();
+    for (const [index, f] of files.entries()) {
       const name = f.name.slice(0, 200) || "file";
       const check = checkUpload(f.type, f.size);
       if (!check.ok) {
-        rejected.push({ name, message: check.message });
+        rejected.push({ index, name, message: check.message });
         continue;
+      }
+      // EF-124: skip a file already in this album, or picked twice in one go.
+      const fp = f.fingerprint && /^fp1:[0-9a-f]{64}$/.test(f.fingerprint) ? f.fingerprint : undefined;
+      if (fp) {
+        const existing = await ctx.db
+          .query("mediaItems")
+          .withIndex("by_album_sha256", (q) => q.eq("albumId", album._id).eq("sha256", fp))
+          .collect();
+        if (seen.has(fp) || existing.some((m) => m.status === "PROCESSING" || m.status === "READY")) {
+          rejected.push({ index, name, message: "Already in this album, skipped.", duplicate: true });
+          continue;
+        }
+        seen.add(fp);
       }
       const mediaId = await ctx.db.insert("mediaItems", {
         albumId: album._id,
@@ -39,11 +62,12 @@ export const startUploads = serverMutation({
         type: check.kind,
         originalKey: "",
         bytes: f.size,
+        sha256: fp,
         status: "UPLOADING",
       });
       const key = originalKey(album._id, mediaId, check.ext);
       await ctx.db.patch(mediaId, { originalKey: key });
-      accepted.push({ mediaId, name, key, type: f.type, size: f.size });
+      accepted.push({ index, mediaId, name, key, type: f.type, size: f.size });
     }
     return { accepted, rejected };
   },

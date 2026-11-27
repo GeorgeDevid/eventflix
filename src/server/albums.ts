@@ -68,7 +68,7 @@ export async function restoreAlbum(be: Backend, viewer: Viewer, albumId: string)
 
 // ---------- uploads ----------
 
-export type FileRequest = { name: string; type: string; size: number };
+export type FileRequest = { name: string; type: string; size: number; fingerprint?: string };
 export type Planner = (key: string, contentType: string, bytes: number) => Promise<UploadPlan>;
 
 export async function startUploads(
@@ -83,6 +83,7 @@ export async function startUploads(
     name: String(f?.name ?? "file"),
     type: String(f?.type ?? ""),
     size: Number(f?.size) || 0,
+    fingerprint: typeof f?.fingerprint === "string" ? f.fingerprint : undefined,
   }));
   const { accepted, rejected } = await be.mutation(api.media.startUploads, {
     viewerId: viewer.id,
@@ -92,6 +93,7 @@ export async function startUploads(
   return {
     accepted: await Promise.all(
       accepted.map(async (a) => ({
+        index: a.index,
         mediaId: a.mediaId,
         name: a.name,
         plan: await plan(a.key, a.type, a.size),

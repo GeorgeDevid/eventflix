@@ -105,7 +105,9 @@ describe("albums on Convex", () => {
       ],
       planner,
     );
-    expect(res.rejected).toEqual([{ name: "notes.pdf", message: expect.stringContaining("Only JPG") }]);
+    expect(res.rejected).toEqual([
+      { index: 2, name: "notes.pdf", message: expect.stringContaining("Only JPG") },
+    ]);
     expect(res.accepted.map((a) => a.plan.kind)).toEqual(["single", "multipart"]);
     expect(res.accepted[0].plan.key).toMatch(new RegExp(`^originals/${id}/[A-Za-z0-9_-]+\\.jpg$`));
 
@@ -215,5 +217,57 @@ describe("albums on Convex", () => {
     expect(after.items.map((m) => m.id)).toEqual([first]);
     const album = await t.run((ctx) => ctx.db.get(id as Id<"albums">));
     expect(album?.bytesTotal).toBe(5);
+  });
+
+  it("skips files already in the album and repeats within one batch (EF-124)", async () => {
+    const { id } = await createAlbum(be, anu, { eventId, title: "Dupes" });
+    const fp = (c: string) => `fp1:${c.repeat(64)}`;
+    const first = await startUploads(
+      be,
+      anu,
+      id,
+      [
+        { name: "a.jpg", type: "image/jpeg", size: 5, fingerprint: fp("a") },
+        { name: "a copy.jpg", type: "image/jpeg", size: 5, fingerprint: fp("a") },
+        { name: "b.jpg", type: "image/jpeg", size: 5, fingerprint: "not-a-fingerprint" },
+      ],
+      planner,
+    );
+    expect(first.accepted.map((a) => a.index)).toEqual([0, 2]);
+    expect(first.rejected).toEqual([
+      { index: 1, name: "a copy.jpg", message: "Already in this album, skipped.", duplicate: true },
+    ]);
+
+    // Until the first upload finishes, picking the same file again is allowed (e.g. a retry).
+    const again = await startUploads(
+      be,
+      anu,
+      id,
+      [{ name: "a.jpg", type: "image/jpeg", size: 5, fingerprint: fp("a") }],
+      planner,
+    );
+    expect(again.accepted).toHaveLength(1);
+
+    await completeMediaUpload(be, anu, first.accepted[0].mediaId, {}, vi.fn().mockResolvedValue(undefined));
+    const later = await startUploads(
+      be,
+      anu,
+      id,
+      [{ name: "a-renamed.jpg", type: "image/jpeg", size: 5, fingerprint: fp("a") }],
+      planner,
+    );
+    expect(later.accepted).toHaveLength(0);
+    expect(later.rejected[0]).toMatchObject({ duplicate: true });
+
+    // The same photo in a different album is fine.
+    const other = await createAlbum(be, anu, { eventId, title: "Other" });
+    const elsewhere = await startUploads(
+      be,
+      anu,
+      other.id,
+      [{ name: "a.jpg", type: "image/jpeg", size: 5, fingerprint: fp("a") }],
+      planner,
+    );
+    expect(elsewhere.accepted).toHaveLength(1);
   });
 });

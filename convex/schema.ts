@@ -111,10 +111,11 @@ export default defineSchema({
     durationSec: v.optional(v.number()),
     bytes: v.number(),
     takenAt: v.optional(v.number()),
-    sha256: v.optional(v.string()),
+    sha256: v.optional(v.string()), // "fp1:<hex>" quick fingerprint from the browser (EF-124)
     status: mediaStatus,
   })
     .index("by_album", ["albumId"])
+    .index("by_album_sha256", ["albumId", "sha256"])
     .index("by_originalKey", ["originalKey"]),
 
   tags: defineTable({ name: v.string() }).index("by_name", ["name"]),
