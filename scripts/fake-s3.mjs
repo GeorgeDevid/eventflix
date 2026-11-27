@@ -81,6 +81,7 @@ createServer(async (req, res) => {
       const data = await body(req);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, data);
+      if (req.headers["content-type"]) writeFileSync(file + ".__type", req.headers["content-type"]);
       res.writeHead(200, { ...cors, ETag: md5(data) });
       return res.end();
     }
@@ -90,7 +91,10 @@ createServer(async (req, res) => {
         return res.end();
       }
       const data = readFileSync(file);
-      res.writeHead(200, { ...cors, "Content-Length": data.length, ETag: md5(data) });
+      const type = existsSync(file + ".__type")
+        ? readFileSync(file + ".__type", "utf8")
+        : "application/octet-stream";
+      res.writeHead(200, { ...cors, "Content-Type": type, "Content-Length": data.length, ETag: md5(data) });
       return res.end(req.method === "GET" ? data : undefined);
     }
     res.writeHead(400, cors);

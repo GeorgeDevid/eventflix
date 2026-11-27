@@ -120,8 +120,8 @@ export async function putObjectBuffer(key: string, body: Buffer, contentType: st
 }
 
 /** Short-lived S3 link, used for viewing when CloudFront isn't configured (local development). */
-export async function s3ViewUrl(key: string) {
+export async function s3ViewUrl(key: string, ttlSeconds = DOWNLOAD_URL_TTL) {
   return getSignedUrl(s3(), new GetObjectCommand({ Bucket: env.bucket, Key: key }), {
-    expiresIn: DOWNLOAD_URL_TTL,
+    expiresIn: ttlSeconds,
   });
 }

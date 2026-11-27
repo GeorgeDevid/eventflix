@@ -32,8 +32,12 @@ export async function mediaUrl(key: string) {
   return signObjectUrl(await signer(), key);
 }
 
-export async function hlsAccessQuery(hlsPrefix: string) {
-  return signPrefixQuery(await signer(), hlsPrefix);
+export async function hlsAccessQuery(hlsPrefix: string, ttlSeconds?: number) {
+  return signPrefixQuery(await signer(), hlsPrefix, Date.now(), ttlSeconds);
+}
+
+export function cloudfrontObjectBase() {
+  return `https://${process.env.CLOUDFRONT_DOMAIN}/`;
 }
 
 export function cloudfrontConfigured() {

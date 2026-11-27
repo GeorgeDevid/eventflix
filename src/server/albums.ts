@@ -79,6 +79,9 @@ export async function getAlbumForViewer(db: PrismaClient, viewer: Viewer, albumI
           status: true,
           thumbKey: true,
           displayKey: true,
+          posterKey: true,
+          hlsKey: true,
+          durationSec: true,
           width: true,
           height: true,
           createdAt: true,
@@ -269,7 +272,8 @@ export async function completeMediaUpload(
   complete: Completer,
 ) {
   const item = await ownUpload(db, viewer, mediaId);
-  if (item.status !== "UPLOADING") return { status: item.status, type: item.type };
+  if (item.status !== "UPLOADING")
+    return { status: item.status, type: item.type, originalKey: item.originalKey };
   if (body.uploadId) {
     const parts = (body.parts ?? []).map((p) => ({ partNumber: Number(p.partNumber), etag: String(p.etag) }));
     if (parts.length === 0) throw new AlbumError("Missing parts.");
@@ -289,7 +293,7 @@ export async function completeMediaUpload(
     if (!album.coverMediaId)
       await tx.album.update({ where: { id: item.albumId }, data: { coverMediaId: item.id } });
   });
-  return { status: "PROCESSING" as const, type: item.type };
+  return { status: "PROCESSING" as const, type: item.type, originalKey: item.originalKey };
 }
 
 export type Aborter = (key: string, uploadId: string) => Promise<void>;
@@ -305,4 +309,21 @@ export async function abortMediaUpload(
   if (item.status !== "UPLOADING") return;
   if (uploadId) await abort(item.originalKey, uploadId).catch(() => {}); // lifecycle rule cleans up stragglers after 7 days
   await db.mediaItem.delete({ where: { id: item.id } });
+}
+
+/** For the HLS route: the video must be READY and the viewer allowed to see its album. */
+export async function getPlayableVideo(db: PrismaClient, viewer: Viewer, mediaId: string) {
+  const item = await db.mediaItem.findUnique({
+    where: { id: mediaId },
+    select: {
+      id: true,
+      type: true,
+      status: true,
+      durationSec: true,
+      album: { select: { ownerId: true, visibility: true, deletedAt: true } },
+    },
+  });
+  if (!item || item.type !== "VIDEO" || item.status !== "READY" || !canView(viewer, item.album))
+    throw new NotFoundError();
+  return item;
 }

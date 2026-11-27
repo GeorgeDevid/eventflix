@@ -13,6 +13,8 @@ import { getAlbumForViewer } from "@/server/albums";
 import { requireUser } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { viewUrl } from "@/server/media-urls";
+import { getObjectBuffer, putObjectBuffer } from "@/server/s3";
+import { reconcileVideo } from "@/server/video";
 
 export const metadata: Metadata = { title: "Album" };
 
@@ -22,6 +24,13 @@ async function Album({ params }: { params: PageProps<"/albums/[id]">["params"] }
   let album;
   try {
     album = await getAlbumForViewer(db(), user, id);
+    // Pick up finished video jobs (meta.json written) before rendering.
+    const waiting = album.items.filter((m) => m.type === "VIDEO" && m.status === "PROCESSING");
+    if (waiting.length > 0) {
+      const storage = { get: getObjectBuffer, put: putObjectBuffer };
+      const changed = await Promise.all(waiting.map((m) => reconcileVideo(db(), m.id, storage)));
+      if (changed.some(Boolean)) album = await getAlbumForViewer(db(), user, id);
+    }
   } catch (err) {
     if (err instanceof NotFoundError) notFound();
     throw err;
@@ -32,8 +41,20 @@ async function Album({ params }: { params: PageProps<"/albums/[id]">["params"] }
       id: m.id,
       type: m.type,
       status: m.status as "PROCESSING" | "READY" | "FAILED",
-      thumb: m.status === "READY" && m.thumbKey ? await viewUrl(m.thumbKey) : null,
+      thumb:
+        m.status !== "READY"
+          ? null
+          : m.type === "VIDEO"
+            ? m.posterKey
+              ? await viewUrl(m.posterKey)
+              : null
+            : m.thumbKey
+              ? await viewUrl(m.thumbKey)
+              : null,
       display: m.status === "READY" && m.displayKey ? await viewUrl(m.displayKey) : null,
+      stream:
+        m.status === "READY" && m.type === "VIDEO" && m.hlsKey ? `/api/media/${m.id}/hls/master.m3u8` : null,
+      durationSec: m.durationSec,
     })),
   );
   const processing = items.filter((m) => m.status === "PROCESSING").length;
