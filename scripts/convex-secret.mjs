@@ -1,5 +1,5 @@
 /**
- * Vercel build step: copies the server secret into the production Convex deployment, derived from
+ * Vercel build step: copies the server secret into the Convex deployment (prod or dev key), derived from
  * CONVEX_DEPLOY_KEY exactly as src/server/server-secret.ts does. The value is never printed.
  */
 import { execFileSync } from "node:child_process";
@@ -10,8 +10,8 @@ if (!deployKey) {
   console.error("CONVEX_DEPLOY_KEY is not set. Connect Convex to this Vercel project first.");
   process.exit(1);
 }
-if (!deployKey.startsWith("prod:")) {
-  console.log("Not a production deploy key; skipping the server secret (preview builds).");
+if (deployKey.startsWith("preview:")) {
+  console.log("Preview deploy key; skipping the server secret (preview builds).");
   process.exit(0);
 }
 const secret =
