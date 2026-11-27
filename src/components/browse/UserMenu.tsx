@@ -38,6 +38,9 @@ export async function UserMenu() {
         <Link href="/profile" className="block rounded px-2 py-2 hover:bg-white/10">
           My profile
         </Link>
+        <Link href="/help" className="block rounded px-2 py-2 hover:bg-white/10">
+          How it works
+        </Link>
         {canAdmin ? (
           <>
             <Link href="/admin/people" className="block rounded px-2 py-2 hover:bg-white/10">

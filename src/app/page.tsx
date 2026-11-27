@@ -66,7 +66,12 @@ export default function HomePage() {
           <Home />
         </Suspense>
       </main>
-      <footer className="px-4 pb-10 text-xs text-text-muted md:px-12">Eventflix · private family site</footer>
+      <footer className="px-4 pb-10 text-xs text-text-muted md:px-12">
+        Eventflix · private family site ·{" "}
+        <Link href="/help" className="underline hover:text-text">
+          How it works
+        </Link>
+      </footer>
     </>
   );
 }

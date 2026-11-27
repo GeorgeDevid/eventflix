@@ -4,31 +4,17 @@ A private, invite-only, Netflix-style home for the family's wedding and function
 
 ## Status
 
-Phase 0 — Foundations. The full plan (user stories, phases, architecture, data model) is in the Eventflix plan doc: https://claude.ai/artifact/Sbhjb6NoL3AZ1r5REyD46W
+Live at https://eventflix-jet.vercel.app. Full plan: https://claude.ai/artifact/Sbhjb6NoL3AZ1r5REyD46W
 
-| Story                      | State                                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| EF-001 Project skeleton    | Next.js 16 (App Router, Cache Components), TypeScript, Tailwind 4, ESLint, Prettier, GitHub Actions CI                   |
-| EF-002 Locked-down storage | Bucket hardened and app policy created — see `infra/aws/README.md`. CloudFront and the budget alarm are still to do.     |
-| EF-003 Database and seed   | Convex schema (`convex/schema.ts`); `npm run db:seed` creates the three weddings, their functions and the owner account. |
-| EF-004 Design system v0    | Tokens, fonts, Button, Input, Badge, Tile, Row, Modal, Toast, Skeleton, wordmark. See `/styleguide`.                     |
-
-Preview screens with sample data: `/` (home browse) and `/sign-in`.
-
-## Run it
-
-```bash
-npm install
-cp .env.example .env            # set OWNER_EMAIL and EVENTFLIX_SERVER_SECRET
-npm run convex:dev              # local Convex backend; copy CONVEX_URL from .env.local into NEXT_PUBLIC_CONVEX_URL
-npx convex env set EVENTFLIX_SERVER_SECRET <same value as .env>
-npm run db:seed                 # three weddings + your owner account; prints a one-time link to set your password
-npm run dev                     # http://localhost:3000
-```
-
-Checks: `npm run lint && npm run typecheck && npm test && npm run build`. Database tests run the real Convex functions in memory (convex-test), so they need no setup.
-
-No AWS on your machine? Run `node scripts/fake-s3.mjs` and set `S3_ENDPOINT=http://localhost:4566`, `S3_BUCKET=eventflix-local` and any `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`; uploads then land in `/tmp/fake-s3`.
+| Area                  | Done                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| Accounts (EF-101–105) | Invites, sign-in with lockout, password reset, profile (name, photo, password)                         |
+| Events and albums     | Events with functions (EF-111), albums (EF-112), edit/delete items/cover/trash (EF-143)                |
+| Uploads (EF-121–124)  | Resumable S3 uploads, folders (EF-113), duplicate skip, photo thumbnails, HLS video via CodeBuild      |
+| Public/Private        | One `canView` rule enforced in Convex for every query (EF-131, EF-132); admin hide (EF-303)            |
+| Browsing (EF-201–210) | Real home page, event pages, viewer, continue watching, search, phone tab bar                          |
+| Admin (EF-301–306)    | People roles/disable, invites, storage and cost view, audit log, security headers, S3 CORS locked down |
+| Still open            | Real emails (Resend key), own domain (EF-307), Convex production key, Convex data backups, hover clips |
 
 ## AWS
 
