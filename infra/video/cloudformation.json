@@ -1,0 +1,134 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Eventflix EF-123: video transcoding on CodeBuild (poster + HLS)",
+  "Parameters": {
+    "Bucket": {
+      "Type": "String",
+      "Default": "my-bucket-629690103049-us-east-2"
+    }
+  },
+  "Resources": {
+    "Logs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/codebuild/eventflix-video",
+        "RetentionInDays": 14
+      }
+    },
+    "Role": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codebuild.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "eventflix-video",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "ReadOriginals",
+                  "Effect": "Allow",
+                  "Action": "s3:GetObject",
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:s3:::${Bucket}/originals/*"
+                  }
+                },
+                {
+                  "Sid": "WriteDerived",
+                  "Effect": "Allow",
+                  "Action": "s3:PutObject",
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:s3:::${Bucket}/derived/*"
+                  }
+                },
+                {
+                  "Sid": "Logs",
+                  "Effect": "Allow",
+                  "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/eventflix-video:*"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "project",
+            "Value": "eventflix"
+          }
+        ]
+      }
+    },
+    "Project": {
+      "Type": "AWS::CodeBuild::Project",
+      "DependsOn": "Logs",
+      "Properties": {
+        "Name": "eventflix-video",
+        "Description": "Transcodes one uploaded video per build (EF-123)",
+        "ServiceRole": {
+          "Fn::GetAtt": ["Role", "Arn"]
+        },
+        "Source": {
+          "Type": "NO_SOURCE",
+          "BuildSpec": "version: 0.2\nenv:\n  shell: bash\nphases:\n  install:\n    commands:\n      - apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg > /dev/null\n      - ffmpeg -version | head -1\n  build:\n    commands:\n      - echo \"IyEvdXNyL2Jpbi9lbnYgYmFzaAojIEVGLTEyMzogdHVybiBvbmUgdXBsb2FkZWQgdmlkZW8gaW50byBhIHBvc3RlciBmcmFtZSArIEhMUyBzdHJlYW1zICg3MjBwIGFuZCA0ODBwLCBuZXZlciB1cHNjYWxlZCkuCiMgVXNhZ2U6IHRyYW5zY29kZS5zaCA8aW5wdXQtZmlsZT4gPG91dHB1dC1kaXI+CiMgT3V0cHV0OiBwb3N0ZXIuanBnLCBobHMvbWFzdGVyLm0zdTgsIGhscy97MCwxfS9pbmRleC5tM3U4ICsgc2VnbWVudHMsIG1ldGEuanNvbgojIFVzZWQgYnkgQVdTIENvZGVCdWlsZCAoZW1iZWRkZWQgaW4gdGhlIGJ1aWxkc3BlYyBieSBpbmZyYS92aWRlby9kZXBsb3kpIGFuZCBieSBsb2NhbCBkZXZlbG9wbWVudC4Kc2V0IC1ldW8gcGlwZWZhaWwKSU49IiQxIjsgT1VUPSIkMiIKbWtkaXIgLXAgIiRPVVQvaGxzIgoKcHJvYmUoKSB7IGZmcHJvYmUgLXYgZXJyb3IgIiRAIiAiJElOIjsgfQpEVVJBVElPTj0kKHByb2JlIC1zaG93X2VudHJpZXMgZm9ybWF0PWR1cmF0aW9uIC1vZiBkZWZhdWx0PW53PTE6bms9MSB8IGhlYWQgLTEpCkhBU19BVURJTz0kKHByb2JlIC1zZWxlY3Rfc3RyZWFtcyBhIC1zaG93X2VudHJpZXMgc3RyZWFtPWluZGV4IC1vZiBjc3Y9cD0wIHwgaGVhZCAtMSkKIyBEaXNwbGF5IHNpemUgYWZ0ZXIgcm90YXRpb24gKHBob25lcyByZWNvcmQgc2lkZXdheXMgYW5kIHRhZyBhIHJvdGF0aW9uKS4KVz0kKHByb2JlIC1zZWxlY3Rfc3RyZWFtcyB2OjAgLXNob3dfZW50cmllcyBzdHJlYW09d2lkdGggLW9mIGRlZmF1bHQ9bnc9MTpuaz0xIHwgaGVhZCAtMSkKSD0kKHByb2JlIC1zZWxlY3Rfc3RyZWFtcyB2OjAgLXNob3dfZW50cmllcyBzdHJlYW09aGVpZ2h0IC1vZiBkZWZhdWx0PW53PTE6bms9MSB8IGhlYWQgLTEpCiMgTmV3ZXIgZmZtcGVnIHJlcG9ydHMgcm90YXRpb24gYXMgc2lkZSBkYXRhLCBvbGRlciB2ZXJzaW9ucyBhcyBhICJyb3RhdGUiIHRhZy4KUk9UPSQocHJvYmUgLXNlbGVjdF9zdHJlYW1zIHY6MCAtc2hvd19lbnRyaWVzIHN0cmVhbV9zaWRlX2RhdGE9cm90YXRpb24gLW9mIGRlZmF1bHQ9bnc9MTpuaz0xIHwgaGVhZCAtMSkKWyAteiAiJFJPVCIgXSAmJiBST1Q9JChwcm9iZSAtc2VsZWN0X3N0cmVhbXMgdjowIC1zaG93X2VudHJpZXMgc3RyZWFtX3RhZ3M9cm90YXRlIC1vZiBkZWZhdWx0PW53PTE6bms9MSB8IGhlYWQgLTEpClJPVD0ke1JPVDotMH0KaWYgWyAiJHtST1QjLX0iID0gIjkwIiBdIHx8IFsgIiR7Uk9UIy19IiA9ICIyNzAiIF07IHRoZW4gVD0kVzsgVz0kSDsgSD0kVDsgZmkKCiMgUG9zdGVyOiBhIGZyYW1lIDEgcyBpbiAob3IgdGhlIGZpcnN0IGZyYW1lIGZvciB2ZXJ5IHNob3J0IGNsaXBzKSwgbWF4IDEyODAgd2lkZS4KU0VFSz0kKGF3ayAtdiBkPSIkRFVSQVRJT04iICdCRUdJTntwcmludCAoZD4yKT8xOjB9JykKZmZtcGVnIC12IGVycm9yIC15IC1zcyAiJFNFRUsiIC1pICIkSU4iIC1mcmFtZXM6diAxIC12ZiAic2NhbGU9J21pbigxMjgwLGl3KSc6LTIiIC1xOnYgMyAiJE9VVC9wb3N0ZXIuanBnIgoKQ09NTU9OPSgtYzp2IGxpYngyNjQgLXByZXNldCB2ZXJ5ZmFzdCAtcHJvZmlsZTp2IG1haW4gLXBpeF9mbXQgeXV2NDIwcCAtY3JmIDIzIC1nIDQ4IC1rZXlpbnRfbWluIDQ4IC1zY190aHJlc2hvbGQgMAogICAgICAgIC1mIGhscyAtaGxzX3RpbWUgNiAtaGxzX3BsYXlsaXN0X3R5cGUgdm9kIC1obHNfZmxhZ3MgaW5kZXBlbmRlbnRfc2VnbWVudHMKICAgICAgICAtaGxzX3NlZ21lbnRfZmlsZW5hbWUgIiRPVVQvaGxzLyV2L3NlZ18lMDRkLnRzIiAtbWFzdGVyX3BsX25hbWUgbWFzdGVyLm0zdTgpCkZJTFRFUj0iWzA6dl1zcGxpdD0yW2FdW2JdO1thXXNjYWxlPS0yOidtaW4oNzIwLGloKSdbdjcyMF07W2Jdc2NhbGU9LTI6J21pbig0ODAsaWgpJ1t2NDgwXSIKaWYgWyAtbiAiJEhBU19BVURJTyIgXTsgdGhlbgogIGZmbXBlZyAtdiBlcnJvciAteSAtaSAiJElOIiAtZmlsdGVyX2NvbXBsZXggIiRGSUxURVIiIFwKICAgIC1tYXAgIlt2NzIwXSIgLW1hcCAwOmE6MCAtbWFwICJbdjQ4MF0iIC1tYXAgMDphOjAgLWM6YSBhYWMgLWI6YSAxMjhrIC1hYyAyIFwKICAgIC1tYXhyYXRlOnY6MCAzMDAwayAtYnVmc2l6ZTp2OjAgNjAwMGsgLW1heHJhdGU6djoxIDEyMDBrIC1idWZzaXplOnY6MSAyNDAwayBcCiAgICAiJHtDT01NT05bQF19IiAtdmFyX3N0cmVhbV9tYXAgInY6MCxhOjAgdjoxLGE6MSIgIiRPVVQvaGxzLyV2L2luZGV4Lm0zdTgiCmVsc2UKICBmZm1wZWcgLXYgZXJyb3IgLXkgLWkgIiRJTiIgLWZpbHRlcl9jb21wbGV4ICIkRklMVEVSIiBcCiAgICAtbWFwICJbdjcyMF0iIC1tYXAgIlt2NDgwXSIgXAogICAgLW1heHJhdGU6djowIDMwMDBrIC1idWZzaXplOnY6MCA2MDAwayAtbWF4cmF0ZTp2OjEgMTIwMGsgLWJ1ZnNpemU6djoxIDI0MDBrIFwKICAgICIke0NPTU1PTltAXX0iIC12YXJfc3RyZWFtX21hcCAidjowIHY6MSIgIiRPVVQvaGxzLyV2L2luZGV4Lm0zdTgiCmZpCgpwcmludGYgJ3siZHVyYXRpb25TZWMiOiVzLCJ3aWR0aCI6JXMsImhlaWdodCI6JXMsImhhc0F1ZGlvIjolc31cbicgXAogICIkRFVSQVRJT04iICIkVyIgIiRIIiAiJChbIC1uICIkSEFTX0FVRElPIiBdICYmIGVjaG8gdHJ1ZSB8fCBlY2hvIGZhbHNlKSIgPiAiJE9VVC9tZXRhLmpzb24iCmVjaG8gInRyYW5zY29kZWQ6ICQoY2F0ICIkT1VUL21ldGEuanNvbiIpIgo=\" | base64 -d > /tmp/transcode.sh\n      - test -n \"$SRC_KEY\" && [[ \"$DEST_PREFIX\" =~ ^derived/[A-Za-z0-9_-]+/$ ]]\n      - aws s3 cp \"s3://$BUCKET/$SRC_KEY\" /tmp/in --only-show-errors\n      - bash /tmp/transcode.sh /tmp/in /tmp/out\n      - aws s3 cp /tmp/out/hls \"s3://$BUCKET/${DEST_PREFIX}hls/\" --recursive --exclude \"*\" --include \"*.ts\" --content-type video/mp2t --cache-control \"private, max-age=31536000, immutable\" --only-show-errors\n      - aws s3 cp /tmp/out/hls \"s3://$BUCKET/${DEST_PREFIX}hls/\" --recursive --exclude \"*\" --include \"*.m3u8\" --content-type application/vnd.apple.mpegurl --only-show-errors\n      - aws s3 cp /tmp/out/poster.jpg \"s3://$BUCKET/${DEST_PREFIX}poster.jpg\" --content-type image/jpeg --only-show-errors\n      - aws s3 cp /tmp/out/meta.json \"s3://$BUCKET/${DEST_PREFIX}meta.json\" --content-type application/json --only-show-errors\n"
+        },
+        "Artifacts": {
+          "Type": "NO_ARTIFACTS"
+        },
+        "Environment": {
+          "Type": "LINUX_CONTAINER",
+          "Image": "aws/codebuild/standard:8.0",
+          "ComputeType": "BUILD_GENERAL1_MEDIUM",
+          "EnvironmentVariables": [
+            {
+              "Name": "BUCKET",
+              "Value": {
+                "Ref": "Bucket"
+              }
+            }
+          ]
+        },
+        "TimeoutInMinutes": 480,
+        "QueuedTimeoutInMinutes": 480,
+        "ConcurrentBuildLimit": 3,
+        "LogsConfig": {
+          "CloudWatchLogs": {
+            "Status": "ENABLED",
+            "GroupName": "/aws/codebuild/eventflix-video"
+          }
+        },
+        "Tags": [
+          {
+            "Key": "project",
+            "Value": "eventflix"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "ProjectName": {
+      "Value": {
+        "Ref": "Project"
+      }
+    },
+    "ProjectArn": {
+      "Value": {
+        "Fn::GetAtt": ["Project", "Arn"]
+      }
+    }
+  }
+}

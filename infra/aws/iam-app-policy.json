@@ -39,6 +39,12 @@
       "Effect": "Allow",
       "Action": ["ssm:GetParameter", "ssm:GetParameters"],
       "Resource": "arn:aws:ssm:us-east-2:629690103049:parameter/eventflix/*"
+    },
+    {
+      "Sid": "EventflixStartVideoJobs",
+      "Effect": "Allow",
+      "Action": "codebuild:StartBuild",
+      "Resource": "arn:aws:codebuild:us-east-2:629690103049:project/eventflix-video"
     }
   ]
 }
