@@ -7,7 +7,7 @@ import type { Backend } from "./backend";
 import { viewUrl } from "./media-urls";
 
 const dayFmt = (ms: number) =>
-  new Date(ms).toLocaleDateString("en-CA", {
+  new Date(ms).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -20,7 +20,7 @@ export function eventDates(start: number | null, end: number | null) {
   const a = new Date(start);
   const b = new Date(end);
   const sameMonth = a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth();
-  return sameMonth ? `${a.getUTCDate()} – ${dayFmt(end)}` : `${dayFmt(start)} – ${dayFmt(end)}`;
+  return sameMonth ? `${a.getUTCDate()}–${dayFmt(end)}` : `${dayFmt(start)} – ${dayFmt(end)}`;
 }
 
 /** Home page data with signed image links (EF-201, EF-202). Convex has already applied access rules. */
