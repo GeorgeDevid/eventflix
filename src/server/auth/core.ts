@@ -194,3 +194,38 @@ export async function resetPassword(
 export function listPeople(be: Backend, viewer: SessionUser, now = new Date()) {
   return be.query(api.auth.listPeople, { viewerId: viewer.id, now: now.getTime() });
 }
+
+// ---------- my profile (EF-105) ----------
+
+export async function updateName(be: Backend, me: SessionUser, name: string) {
+  await be.mutation(api.auth.updateProfile, { viewerId: me.id, name });
+}
+
+/** Stores a new photo key (or null to remove) and returns the old key for cleanup. */
+export async function setAvatarKey(be: Backend, me: SessionUser, key: string | null) {
+  const { previousAvatarKey } = await be.mutation(api.auth.updateProfile, {
+    viewerId: me.id,
+    avatarKey: key,
+  });
+  return previousAvatarKey;
+}
+
+export async function changePassword(
+  be: Backend,
+  me: SessionUser,
+  currentPassword: string,
+  newPassword: string,
+  currentToken: string,
+  checker: (p: string) => ReturnType<typeof checkPassword> = checkPassword,
+) {
+  const hash = await be.query(api.auth.passwordHashFor, { viewerId: me.id });
+  if (!hash || !(await verifyPassword(hash, currentPassword)))
+    throw new AuthError("invalid", "Your current password isn't right.");
+  const problem = await checker(newPassword);
+  if (problem) throw new AuthError("weak-password", passwordMessages[problem]);
+  await be.mutation(api.auth.changePassword, {
+    viewerId: me.id,
+    passwordHash: await hashPassword(newPassword),
+    keepTokenHash: sha256(currentToken),
+  });
+}

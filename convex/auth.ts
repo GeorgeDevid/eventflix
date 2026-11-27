@@ -271,3 +271,46 @@ export const listPeople = serverQuery({
     };
   },
 });
+
+// ---------- my profile (EF-105) ----------
+
+/** Updates the viewer's own name and/or profile photo. Returns the previous photo key to clean up. */
+export const updateProfile = serverMutation({
+  args: {
+    viewerId: v.string(),
+    name: v.optional(v.string()),
+    avatarKey: v.optional(v.union(v.string(), v.null())), // null removes the photo
+  },
+  handler: async (ctx, { viewerId, name, avatarKey }) => {
+    const me = await loadViewer(ctx, viewerId);
+    const patch: { name?: string; avatarKey?: string | undefined } = {};
+    if (name !== undefined) {
+      const clean = name.trim().replace(/\s+/g, " ").slice(0, 80);
+      if (!clean) throw authError("invalid", "Please enter your name.");
+      patch.name = clean;
+    }
+    if (avatarKey !== undefined) patch.avatarKey = avatarKey ?? undefined;
+    await ctx.db.patch(me.user._id, patch);
+    return { previousAvatarKey: avatarKey !== undefined ? (me.user.avatarKey ?? null) : null };
+  },
+});
+
+export const passwordHashFor = serverQuery({
+  args: { viewerId: v.string() },
+  handler: async (ctx, { viewerId }) => (await loadViewer(ctx, viewerId)).user.passwordHash ?? null,
+});
+
+/** Sets a new password and signs out every other device, keeping the current session. */
+export const changePassword = serverMutation({
+  args: { viewerId: v.string(), passwordHash: v.string(), keepTokenHash: v.string() },
+  handler: async (ctx, { viewerId, passwordHash, keepTokenHash }) => {
+    const me = await loadViewer(ctx, viewerId);
+    await ctx.db.patch(me.user._id, { passwordHash });
+    const sessions = await ctx.db
+      .query("sessions")
+      .withIndex("by_userId", (q) => q.eq("userId", me.user._id))
+      .collect();
+    for (const s of sessions) if (s.tokenHash !== keepTokenHash) await ctx.db.delete(s._id);
+    await audit(ctx, me.user._id, "password.changed", "User", me.user._id);
+  },
+});

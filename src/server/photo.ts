@@ -83,3 +83,14 @@ export async function processPhoto(input: Buffer, contentType?: string): Promise
   ]);
   return { thumb, display, width, height, takenAt: exifDate(exif) };
 }
+
+export const AVATAR_SIZE = 256;
+
+/** EF-105: a square, upright profile photo with no metadata. */
+export async function makeAvatar(input: Buffer, contentType?: string): Promise<Buffer> {
+  const { image } = await open(input, contentType);
+  return image
+    .resize(AVATAR_SIZE, AVATAR_SIZE, { fit: "cover", position: "attention" })
+    .webp({ quality: 82 })
+    .toBuffer();
+}

@@ -4,6 +4,9 @@ import {
   acceptInvite,
   AuthError,
   authenticate,
+  changePassword,
+  setAvatarKey,
+  updateName,
   createInvite,
   createSession,
   LOCKOUT_FAILURES,
@@ -140,5 +143,30 @@ describe("auth on Convex", () => {
       t.query(api.auth.loginState, { secret: "guess", email: "george@example.com", since: 0 }),
     ).rejects.toThrow();
     await expect(t.query(api.albums.listEventsWithFunctions, { secret: "" })).rejects.toThrow();
+  });
+
+  it("profile: rename, swap photo, and change password keeping only this device signed in", async () => {
+    const { be, makeOwner } = setup();
+    const owner = await makeOwner();
+    const here = await createSession(be, owner.id, true);
+    const phone = await createSession(be, owner.id, true);
+
+    await expect(updateName(be, owner, "   ")).rejects.toMatchObject({ code: "invalid" });
+    await updateName(be, owner, "  George   Devid ");
+    expect((await userFromSession(be, here.token))?.name).toBe("George Devid");
+
+    expect(await setAvatarKey(be, owner, "avatars/a-1.webp")).toBeNull();
+    expect(await setAvatarKey(be, owner, "avatars/a-2.webp")).toBe("avatars/a-1.webp");
+    expect((await userFromSession(be, here.token))?.avatarKey).toBe("avatars/a-2.webp");
+    expect(await setAvatarKey(be, owner, null)).toBe("avatars/a-2.webp");
+    expect((await userFromSession(be, here.token))?.avatarKey).toBeNull();
+
+    await expect(
+      changePassword(be, owner, "not my password", "a fresh new password", here.token, okPassword),
+    ).rejects.toMatchObject({ code: "invalid" });
+    await changePassword(be, owner, "correct horse battery", "a fresh new password", here.token, okPassword);
+    expect(await userFromSession(be, here.token)).not.toBeNull();
+    expect(await userFromSession(be, phone.token)).toBeNull();
+    await expect(authenticate(be, "george@example.com", "a fresh new password")).resolves.toBeTruthy();
   });
 });

@@ -157,3 +157,7 @@ export async function deleteMediaObjects(mediaId: string, originalKey: string) {
     ),
   );
 }
+
+export async function deleteObject(key: string) {
+  await s3().send(new DeleteObjectCommand({ Bucket: env.bucket, Key: key }));
+}

@@ -80,6 +80,7 @@ export function derivedKeys(mediaId: string) {
   };
 }
 
-export function avatarKey(userId: string): string {
-  return `avatars/${safeId(userId, "user id")}.webp`;
+/** A new key per upload, so browsers and CloudFront never show a stale profile photo. */
+export function avatarKey(userId: string, version: number): string {
+  return `avatars/${safeId(userId, "user id")}-${Math.trunc(version).toString(36)}.webp`;
 }
