@@ -38,14 +38,22 @@ export function MediaGrid({
   albumId,
   editable = false,
   coverId = null,
+  openId = null,
+  startAt = 0,
 }: {
   items: GridItem[];
   albumId?: string;
   editable?: boolean;
   coverId?: string | null;
+  /** Opens this item straight away (Continue watching links). */
+  openId?: string | null;
+  startAt?: number;
 }) {
   const viewable = items.filter((m) => m.status === "READY" && (m.display || m.stream));
-  const [index, setIndex] = useState<number | null>(null);
+  const [index, setIndex] = useState<number | null>(() => {
+    const at = openId ? viewable.findIndex((m) => m.id === openId) : -1;
+    return at >= 0 ? at : null;
+  });
   const [playing, setPlaying] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const touchX = useRef<number | null>(null);
@@ -205,7 +213,13 @@ export function MediaGrid({
         {current ? (
           <div className="relative grid size-full place-items-center">
             {current.type === "VIDEO" && current.stream ? (
-              <VideoPlayer key={current.id} src={current.stream} poster={current.thumb} />
+              <VideoPlayer
+                key={current.id}
+                src={current.stream}
+                poster={current.thumb}
+                mediaId={current.id}
+                startAt={current.id === openId ? startAt : 0}
+              />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, already resized
               <img src={current.display!} alt="" className="max-h-full max-w-full object-contain" />

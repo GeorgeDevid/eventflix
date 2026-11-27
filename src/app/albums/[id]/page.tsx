@@ -12,15 +12,25 @@ import { NotFoundError } from "@/lib/access";
 import { getAlbumForViewer } from "@/server/albums";
 import { requireUser } from "@/server/auth/session";
 import { backend } from "@/server/backend";
+import { resumePosition } from "@/server/watch";
 import { viewUrl } from "@/server/media-urls";
 import { getObjectBuffer, putObjectBuffer } from "@/server/s3";
 import { reconcileVideo } from "@/server/video";
 
 export const metadata: Metadata = { title: "Album" };
 
-async function Album({ params }: { params: PageProps<"/albums/[id]">["params"] }) {
+async function Album({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/albums/[id]">["params"];
+  searchParams: PageProps<"/albums/[id]">["searchParams"];
+}) {
   const { id } = await params;
+  const play = (await searchParams).play;
+  const openId = typeof play === "string" ? play : null;
   const user = await requireUser();
+  const startAt = openId ? await resumePosition(backend(), user, openId).catch(() => 0) : 0;
   let album;
   try {
     album = await getAlbumForViewer(backend(), user, id);
@@ -101,6 +111,8 @@ async function Album({ params }: { params: PageProps<"/albums/[id]">["params"] }
             albumId={album.id}
             editable={album.canEdit && !album.deletedAt}
             coverId={album.coverMediaId}
+            openId={openId}
+            startAt={startAt}
           />
         )}
       </section>
@@ -119,7 +131,7 @@ export default function AlbumPage(props: PageProps<"/albums/[id]">) {
           </Link>
         </p>
         <Suspense fallback={<RowSkeleton tiles={5} />}>
-          <Album params={props.params} />
+          <Album params={props.params} searchParams={props.searchParams} />
         </Suspense>
       </main>
     </>

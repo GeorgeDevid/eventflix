@@ -127,3 +127,27 @@ export const home = serverQuery({
     return { hero, rows, totalVisible: cards.length };
   },
 });
+
+/**
+ * Search (EF-208): every word must appear in the album's title, event, function or owner name.
+ * Only albums the viewer may see are searched.
+ */
+export const search = serverQuery({
+  args: { viewerId: v.string(), q: v.string(), now: v.number() },
+  handler: async (ctx, { viewerId, q, now }) => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
+    if (words.length === 0) return { albums: [], events: [] };
+    const viewer = await loadViewer(ctx, viewerId);
+    const cards = await albumCards(ctx, viewer, await visibleAlbums(ctx, viewer), now);
+    const albums = cards
+      .filter((c) => {
+        const hay = `${c.title} ${c.eventTitle} ${c.functionName} ${c.owner}`.toLowerCase();
+        return words.every((w) => hay.includes(w));
+      })
+      .slice(0, 60);
+    const events = (await ctx.db.query("events").collect())
+      .filter((e) => words.every((w) => e.title.toLowerCase().includes(w)))
+      .map((e) => ({ id: e._id as string, title: e.title }));
+    return { albums, events };
+  },
+});

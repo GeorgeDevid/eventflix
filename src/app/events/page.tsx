@@ -44,7 +44,11 @@ async function Events() {
                 ) : null}
                 <p className="font-display text-3xl leading-none">{e.title}</p>
                 <p className="mt-1 text-xs text-text-muted">
-                  {[e.dates, `${e.functions.length} functions`, `${e.albumCount} albums`]
+                  {[
+                    e.dates,
+                    `${e.functions.length} function${e.functions.length === 1 ? "" : "s"}`,
+                    `${e.albumCount} album${e.albumCount === 1 ? "" : "s"}`,
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>

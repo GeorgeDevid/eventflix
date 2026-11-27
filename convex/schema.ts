@@ -128,7 +128,11 @@ export default defineSchema({
     userId: v.id("users"),
     mediaId: v.id("mediaItems"),
     positionSec: v.number(),
-  }).index("by_user_media", ["userId", "mediaId"]),
+    durationSec: v.optional(v.number()),
+    updatedAt: v.optional(v.number()),
+  })
+    .index("by_user_media", ["userId", "mediaId"])
+    .index("by_user_updated", ["userId", "updatedAt"]),
 
   auditLogs: defineTable({
     actorId: v.id("users"),
