@@ -1,6 +1,7 @@
 import "server-only";
 import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { signObjectUrl, signPrefixQuery, type SignerConfig } from "@/lib/cloudfront-sign";
+import { awsCredentials } from "./aws-credentials";
 import { env } from "./env";
 
 let cached: Promise<SignerConfig> | undefined;
@@ -8,7 +9,7 @@ let cached: Promise<SignerConfig> | undefined;
 async function loadPrivateKey(): Promise<string> {
   const fromEnv = env.cloudfrontPrivateKey;
   if (fromEnv) return fromEnv;
-  const ssm = new SSMClient({ region: env.awsRegion });
+  const ssm = new SSMClient({ region: env.awsRegion, credentials: awsCredentials() });
   const res = await ssm.send(
     new GetParameterCommand({ Name: env.cloudfrontPrivateKeyParam, WithDecryption: true }),
   );

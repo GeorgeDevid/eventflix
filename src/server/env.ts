@@ -9,7 +9,8 @@ function required(name: string): string {
 /** Read lazily so builds don't need runtime secrets. */
 export const env = {
   get awsRegion() {
-    return process.env.AWS_REGION ?? "us-east-2";
+    // AWS_REGION is reserved on Vercel, so the bucket region has its own name.
+    return process.env.S3_REGION ?? "us-east-2";
   },
   get bucket() {
     return required("S3_BUCKET");

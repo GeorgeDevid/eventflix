@@ -10,6 +10,7 @@ import { promisify } from "node:util";
 import { CodeBuildClient, StartBuildCommand } from "@aws-sdk/client-codebuild";
 import type { PrismaClient } from "@prisma/client";
 import { derivedKeys } from "@/lib/media";
+import { awsCredentials } from "./aws-credentials";
 import type { Storage } from "./processing";
 
 const run = promisify(execFile);
@@ -22,7 +23,10 @@ export async function startVideoJob(
 ): Promise<"codebuild" | "local" | "none"> {
   const project = process.env.VIDEO_CODEBUILD_PROJECT;
   if (project) {
-    const client = new CodeBuildClient({ region: process.env.AWS_REGION ?? "us-east-2" });
+    const client = new CodeBuildClient({
+      region: process.env.S3_REGION ?? "us-east-2",
+      credentials: awsCredentials(),
+    });
     await client.send(
       new StartBuildCommand({
         projectName: project,

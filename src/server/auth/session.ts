@@ -15,7 +15,12 @@ export async function clientInfo() {
   return {
     ip,
     userAgent: h.get("user-agent") ?? undefined,
-    origin: process.env.APP_URL ?? `${proto}://${host}`,
+    // Links in emails point at production, never at a preview build.
+    origin:
+      process.env.APP_URL ??
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : `${proto}://${host}`),
   };
 }
 

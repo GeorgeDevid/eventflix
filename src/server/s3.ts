@@ -10,6 +10,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { PART_SIZE, partCount } from "@/lib/media";
+import { awsCredentials } from "./aws-credentials";
 import { env } from "./env";
 
 const UPLOAD_URL_TTL = 60 * 60; // 1 hour: long videos on slow Wi-Fi
@@ -20,6 +21,7 @@ function s3() {
   // WHEN_REQUIRED keeps the SDK from adding checksum headers the browser would also have to send.
   client ??= new S3Client({
     region: env.awsRegion,
+    credentials: awsCredentials(),
     requestChecksumCalculation: "WHEN_REQUIRED",
     responseChecksumValidation: "WHEN_REQUIRED",
     // Local development only: point at scripts/fake-s3.mjs instead of AWS.
