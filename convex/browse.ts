@@ -11,48 +11,56 @@ import { loadViewer, serverQuery } from "./lib";
 
 const NEW_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 
-async function coverKey(ctx: QueryCtx, mediaId: Id<"mediaItems"> | undefined, size: "thumb" | "display") {
+export async function coverKey(
+  ctx: QueryCtx,
+  mediaId: Id<"mediaItems"> | undefined,
+  size: "thumb" | "display",
+) {
   const m = mediaId ? await ctx.db.get(mediaId) : null;
   if (!m || m.status !== "READY") return null;
   if (m.type === "VIDEO") return m.posterKey ?? null;
   return (size === "thumb" ? m.thumbKey : m.displayKey) ?? null;
 }
 
-export const home = serverQuery({
-  args: { viewerId: v.string(), now: v.number() },
-  handler: async (ctx, { viewerId, now }) => {
-    const viewer = await loadViewer(ctx, viewerId);
+type ViewerDoc = Awaited<ReturnType<typeof loadViewer>>;
 
-    const [publicAlbums, mine, events] = await Promise.all([
-      ctx.db
-        .query("albums")
-        .withIndex("by_visibility_event", (q) => q.eq("visibility", "PUBLIC"))
-        .collect(),
-      ctx.db
-        .query("albums")
-        .withIndex("by_owner", (q) => q.eq("ownerId", viewer.user._id))
-        .collect(),
-      ctx.db.query("events").collect(),
-    ]);
-    const byId = new Map<string, Doc<"albums">>();
-    // Trashed albums live only in My Eventflix → Trash, even for their owner.
-    for (const a of [...publicAlbums, ...mine])
-      if (a.deletedAt === undefined && canView(viewer, accessFields(a))) byId.set(a._id, a);
-    const visible = [...byId.values()].sort((a, b) => b._creationTime - a._creationTime);
+/** Every album the viewer may browse: Public ones plus their own, not in Trash. Newest first. */
+export async function visibleAlbums(ctx: QueryCtx, viewer: ViewerDoc) {
+  const [publicAlbums, mine] = await Promise.all([
+    ctx.db
+      .query("albums")
+      .withIndex("by_visibility_event", (q) => q.eq("visibility", "PUBLIC"))
+      .collect(),
+    ctx.db
+      .query("albums")
+      .withIndex("by_owner", (q) => q.eq("ownerId", viewer.user._id))
+      .collect(),
+  ]);
+  const byId = new Map<string, Doc<"albums">>();
+  // Trashed albums live only in My Eventflix → Trash, even for their owner.
+  for (const a of [...publicAlbums, ...mine])
+    if (a.deletedAt === undefined && canView(viewer, accessFields(a))) byId.set(a._id, a);
+  return [...byId.values()].sort((a, b) => b._creationTime - a._creationTime);
+}
 
-    const fnCache = new Map<string, Doc<"functions"> | null>();
-    const ownerCache = new Map<string, string>();
-    const eventTitle = new Map(events.map((e) => [e._id as string, e.title]));
-    const card = async (a: Doc<"albums">) => {
+/** Tile data for albums the caller has already filtered with visibleAlbums(). */
+export async function albumCards(ctx: QueryCtx, viewer: ViewerDoc, albums: Doc<"albums">[], now: number) {
+  const fnCache = new Map<string, Doc<"functions"> | null>();
+  const ownerCache = new Map<string, string>();
+  const eventCache = new Map<string, string>();
+  return Promise.all(
+    albums.map(async (a) => {
       if (a.functionId && !fnCache.has(a.functionId))
         fnCache.set(a.functionId, await ctx.db.get(a.functionId));
       if (!ownerCache.has(a.ownerId)) ownerCache.set(a.ownerId, (await ctx.db.get(a.ownerId))?.name ?? "");
+      if (!eventCache.has(a.eventId)) eventCache.set(a.eventId, (await ctx.db.get(a.eventId))?.title ?? "");
       const fn = a.functionId ? fnCache.get(a.functionId) : null;
       return {
         id: a._id as string,
         title: a.title,
         eventId: a.eventId as string,
-        eventTitle: eventTitle.get(a.eventId) ?? "",
+        eventTitle: eventCache.get(a.eventId) ?? "",
+        functionId: (fn?._id ?? null) as string | null,
         functionName: fn?.name ?? "",
         functionOrder: fn?.sortOrder ?? 999,
         owner: ownerCache.get(a.ownerId) ?? "",
@@ -63,8 +71,19 @@ export const home = serverQuery({
         isMine: a.ownerId === viewer.user._id,
         coverKey: await coverKey(ctx, a.coverMediaId, "thumb"),
       };
-    };
-    const cards = await Promise.all(visible.map(card));
+    }),
+  );
+}
+
+export const home = serverQuery({
+  args: { viewerId: v.string(), now: v.number() },
+  handler: async (ctx, { viewerId, now }) => {
+    const viewer = await loadViewer(ctx, viewerId);
+    const [visible, events] = await Promise.all([
+      visibleAlbums(ctx, viewer),
+      ctx.db.query("events").collect(),
+    ]);
+    const cards = await albumCards(ctx, viewer, visible, now);
 
     // Banner: the featured event (else the most recent one), pictured by its hero item or newest cover.
     events.sort(

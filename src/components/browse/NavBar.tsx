@@ -6,7 +6,7 @@ import { buttonClasses } from "@/components/ui/Button";
 
 const links = [
   { href: "/", label: "Home" },
-  { href: "/#events", label: "Events" },
+  { href: "/events", label: "Events" },
   { href: "/my", label: "My Eventflix" },
 ];
 
