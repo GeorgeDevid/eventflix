@@ -1,5 +1,5 @@
 /**
- * Runs against a real Postgres (DATABASE_URL). Skipped when no database is configured.
+ * Runs against a dedicated Postgres (TEST_DATABASE_URL). Skipped when no database is configured.
  * CI provides one through a service container.
  */
 import "dotenv/config";
@@ -20,7 +20,8 @@ import {
 } from "../auth/core";
 import { hashPassword } from "../password";
 
-const url = process.env.DATABASE_URL;
+// Only a dedicated test database: these tests empty the tables they use.
+const url = process.env.TEST_DATABASE_URL;
 const d = url ? describe : describe.skip;
 const db = url
   ? new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) })

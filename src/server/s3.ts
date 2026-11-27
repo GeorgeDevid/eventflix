@@ -22,6 +22,8 @@ function s3() {
     region: env.awsRegion,
     requestChecksumCalculation: "WHEN_REQUIRED",
     responseChecksumValidation: "WHEN_REQUIRED",
+    // Local development only: point at scripts/fake-s3.mjs instead of AWS.
+    ...(process.env.S3_ENDPOINT ? { endpoint: process.env.S3_ENDPOINT, forcePathStyle: true } : {}),
   });
   return client;
 }

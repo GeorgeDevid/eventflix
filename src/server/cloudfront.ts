@@ -35,3 +35,7 @@ export async function mediaUrl(key: string) {
 export async function hlsAccessQuery(hlsPrefix: string) {
   return signPrefixQuery(await signer(), hlsPrefix);
 }
+
+export function cloudfrontConfigured() {
+  return Boolean(process.env.CLOUDFRONT_DOMAIN && process.env.CLOUDFRONT_KEY_PAIR_ID);
+}

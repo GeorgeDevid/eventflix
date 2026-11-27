@@ -2,12 +2,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AvatarPlaceholder, UserMenu } from "./UserMenu";
 import { Wordmark } from "@/components/Wordmark";
-import { Button } from "@/components/ui/Button";
+import { buttonClasses } from "@/components/ui/Button";
 
 const links = [
   { href: "/", label: "Home" },
   { href: "/#events", label: "Events" },
-  { href: "/#mine", label: "My Eventflix" },
+  { href: "/my", label: "My Eventflix" },
 ];
 
 export function NavBar() {
@@ -37,9 +37,9 @@ export function NavBar() {
               <path d="m20 20-3.5-3.5" strokeLinecap="round" />
             </svg>
           </button>
-          <Button size="sm" disabled title="Uploads open in Phase 1" className="hidden sm:inline-flex">
+          <Link href="/my" className={buttonClasses("primary", "sm", "hidden sm:inline-flex")}>
             Upload
-          </Button>
+          </Link>
           <Suspense fallback={<AvatarPlaceholder />}>
             <UserMenu />
           </Suspense>

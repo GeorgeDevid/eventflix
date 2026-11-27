@@ -21,6 +21,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://eventflix:eventflix@localhost:5432/eventflix
       DATABASE_URL_UNPOOLED: postgresql://eventflix:eventflix@localhost:5432/eventflix
+      TEST_DATABASE_URL: postgresql://eventflix:eventflix@localhost:5432/eventflix
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

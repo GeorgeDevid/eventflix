@@ -25,7 +25,9 @@ npm run db:seed                 # three weddings + your owner account; prints a 
 npm run dev                     # http://localhost:3000
 ```
 
-Checks: `npm run lint && npm run typecheck && npm test && npm run build`. The database tests run when `DATABASE_URL` is set.
+Checks: `npm run lint && npm run typecheck && npm test && npm run build`. The database tests run only when `TEST_DATABASE_URL` points at a throwaway database (they empty their tables).
+
+No AWS on your machine? Run `node scripts/fake-s3.mjs` and set `S3_ENDPOINT=http://localhost:4566`, `S3_BUCKET=eventflix-local` and any `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`; uploads then land in `/tmp/fake-s3`.
 
 ## AWS
 
