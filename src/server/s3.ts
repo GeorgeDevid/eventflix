@@ -100,3 +100,28 @@ export async function originalDownloadUrl(key: string, filename: string) {
     { expiresIn: DOWNLOAD_URL_TTL },
   );
 }
+
+export async function getObjectBuffer(key: string): Promise<Buffer> {
+  const res = await s3().send(new GetObjectCommand({ Bucket: env.bucket, Key: key }));
+  if (!res.Body) throw new Error(`Empty object ${key}`);
+  return Buffer.from(await res.Body.transformToByteArray());
+}
+
+export async function putObjectBuffer(key: string, body: Buffer, contentType: string) {
+  await s3().send(
+    new PutObjectCommand({
+      Bucket: env.bucket,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      CacheControl: "private, max-age=31536000, immutable",
+    }),
+  );
+}
+
+/** Short-lived S3 link, used for viewing when CloudFront isn't configured (local development). */
+export async function s3ViewUrl(key: string) {
+  return getSignedUrl(s3(), new GetObjectCommand({ Bucket: env.bucket, Key: key }), {
+    expiresIn: DOWNLOAD_URL_TTL,
+  });
+}

@@ -1,12 +1,19 @@
+import { after } from "next/server";
 import { completeMediaUpload } from "@/server/albums";
 import { jsonRoute, readJson } from "@/server/api";
 import { db } from "@/server/db";
-import { completeUpload } from "@/server/s3";
+import { processMedia } from "@/server/processing";
+import { completeUpload, getObjectBuffer, putObjectBuffer } from "@/server/s3";
 
 export async function POST(req: Request, ctx: RouteContext<"/api/media/[id]/complete">) {
   const { id } = await ctx.params;
   return jsonRoute(async (user) => {
     const body = await readJson<{ uploadId?: string; parts?: { partNumber: number; etag: string }[] }>(req);
-    return completeMediaUpload(db(), user, id, body, completeUpload);
+    const result = await completeMediaUpload(db(), user, id, body, completeUpload);
+    if (result.status === "PROCESSING" && result.type === "PHOTO") {
+      // Respond now; make the thumbnail after the response is sent (EF-122).
+      after(() => processMedia(db(), id, { get: getObjectBuffer, put: putObjectBuffer }));
+    }
+    return { status: result.status };
   });
 }

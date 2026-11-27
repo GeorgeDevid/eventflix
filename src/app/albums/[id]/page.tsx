@@ -7,11 +7,12 @@ import { NavBar } from "@/components/browse/NavBar";
 import { Badge } from "@/components/ui/Badge";
 import { RowSkeleton } from "@/components/ui/Skeleton";
 import { Uploader } from "@/components/upload/Uploader";
+import { MediaGrid } from "@/components/albums/MediaGrid";
 import { NotFoundError } from "@/lib/access";
 import { getAlbumForViewer } from "@/server/albums";
 import { requireUser } from "@/server/auth/session";
-import { cloudfrontConfigured, mediaUrl } from "@/server/cloudfront";
 import { db } from "@/server/db";
+import { viewUrl } from "@/server/media-urls";
 
 export const metadata: Metadata = { title: "Album" };
 
@@ -26,11 +27,13 @@ async function Album({ params }: { params: PageProps<"/albums/[id]">["params"] }
     throw err;
   }
 
-  const signThumbs = cloudfrontConfigured();
   const items = await Promise.all(
     album.items.map(async (m) => ({
-      ...m,
-      thumb: m.status === "READY" && m.thumbKey && signThumbs ? await mediaUrl(m.thumbKey) : null,
+      id: m.id,
+      type: m.type,
+      status: m.status as "PROCESSING" | "READY" | "FAILED",
+      thumb: m.status === "READY" && m.thumbKey ? await viewUrl(m.thumbKey) : null,
+      display: m.status === "READY" && m.displayKey ? await viewUrl(m.displayKey) : null,
     })),
   );
   const processing = items.filter((m) => m.status === "PROCESSING").length;
@@ -69,28 +72,7 @@ async function Album({ params }: { params: PageProps<"/albums/[id]">["params"] }
         {items.length === 0 ? (
           <p className="text-text-muted">Nothing here yet.</p>
         ) : (
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {items.map((m) => (
-              <li
-                key={m.id}
-                className="relative aspect-square overflow-hidden rounded-tile bg-surface"
-                data-media-status={m.status}
-              >
-                {m.thumb ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- signed CloudFront URL, already resized
-                  <img src={m.thumb} alt="" loading="lazy" className="size-full object-cover" />
-                ) : (
-                  <div className="grid size-full place-items-center p-2 text-center text-xs text-text-muted">
-                    <span>
-                      {m.type === "VIDEO" ? "Video" : "Photo"}
-                      <br />
-                      Processing…
-                    </span>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+          <MediaGrid items={items} />
         )}
       </section>
     </div>

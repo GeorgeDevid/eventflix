@@ -71,7 +71,7 @@ export async function getAlbumForViewer(db: PrismaClient, viewer: Viewer, albumI
       event: { select: { id: true, title: true } },
       function: { select: { id: true, name: true } },
       items: {
-        where: { status: { in: ["PROCESSING", "READY"] } },
+        where: { status: { in: ["PROCESSING", "READY", "FAILED"] } },
         orderBy: [{ takenAt: "asc" }, { createdAt: "asc" }],
         select: {
           id: true,
@@ -241,7 +241,15 @@ export async function startUploads(
 async function ownUpload(db: PrismaClient, viewer: Viewer, mediaId: string) {
   const item = await db.mediaItem.findUnique({
     where: { id: mediaId },
-    select: { id: true, albumId: true, uploaderId: true, status: true, originalKey: true, bytes: true },
+    select: {
+      id: true,
+      albumId: true,
+      uploaderId: true,
+      status: true,
+      originalKey: true,
+      bytes: true,
+      type: true,
+    },
   });
   if (!item || item.uploaderId !== viewer.id) throw new NotFoundError();
   return item;
@@ -261,7 +269,7 @@ export async function completeMediaUpload(
   complete: Completer,
 ) {
   const item = await ownUpload(db, viewer, mediaId);
-  if (item.status !== "UPLOADING") return { status: item.status };
+  if (item.status !== "UPLOADING") return { status: item.status, type: item.type };
   if (body.uploadId) {
     const parts = (body.parts ?? []).map((p) => ({ partNumber: Number(p.partNumber), etag: String(p.etag) }));
     if (parts.length === 0) throw new AlbumError("Missing parts.");
@@ -281,7 +289,7 @@ export async function completeMediaUpload(
     if (!album.coverMediaId)
       await tx.album.update({ where: { id: item.albumId }, data: { coverMediaId: item.id } });
   });
-  return { status: "PROCESSING" as const };
+  return { status: "PROCESSING" as const, type: item.type };
 }
 
 export type Aborter = (key: string, uploadId: string) => Promise<void>;
