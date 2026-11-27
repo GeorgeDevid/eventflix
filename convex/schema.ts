@@ -89,6 +89,7 @@ export default defineSchema({
     visibility, // new albums start Private
     coverMediaId: v.optional(v.id("mediaItems")),
     itemCount: v.number(),
+    videoCount: v.optional(v.number()), // counted with itemCount; missing means 0
     bytesTotal: v.number(),
     allowDownload: v.boolean(),
     deletedAt: v.optional(v.number()), // soft delete: 30-day trash

@@ -75,6 +75,7 @@ export const markUploaded = serverMutation({
     if (album) {
       await ctx.db.patch(album._id, {
         itemCount: album.itemCount + 1,
+        videoCount: (album.videoCount ?? 0) + (item.type === "VIDEO" ? 1 : 0),
         bytesTotal: album.bytesTotal + item.bytes,
         ...(album.coverMediaId ? {} : { coverMediaId: item._id }),
       });
@@ -195,6 +196,8 @@ export const deleteItem = serverMutation({
     }
     await ctx.db.patch(album._id, {
       itemCount: counted ? Math.max(0, album.itemCount - 1) : album.itemCount,
+      videoCount:
+        counted && item.type === "VIDEO" ? Math.max(0, (album.videoCount ?? 0) - 1) : album.videoCount,
       bytesTotal: counted ? Math.max(0, album.bytesTotal - item.bytes) : album.bytesTotal,
       coverMediaId,
     });

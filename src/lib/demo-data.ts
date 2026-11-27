@@ -1,5 +1,5 @@
 /**
- * Preview data for Phase 0 screens. Replaced by Postgres queries in Phase 1 (EF-111, EF-112, EF-202).
+ * Sample data for the /styleguide page. The home page uses real albums (src/server/browse.ts).
  * Counts are placeholders, not real uploads.
  */
 
@@ -17,6 +17,8 @@ export type DemoAlbum = {
   hue: number;
   isNew?: boolean;
   progress?: number; // 0–1, for Continue watching
+  coverUrl?: string | null; // signed thumbnail; a colour gradient when missing
+  href?: string;
 };
 
 export type DemoRow = { id: string; title: string; albums: DemoAlbum[] };

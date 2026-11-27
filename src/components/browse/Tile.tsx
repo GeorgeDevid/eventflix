@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
 import type { DemoAlbum } from "@/lib/demo-data";
@@ -26,19 +27,25 @@ export function Tile({ album, className }: { album: DemoAlbum; className?: strin
     .filter(Boolean)
     .join(" · ");
 
-  return (
-    <article
-      tabIndex={0}
-      aria-label={`${album.title}, ${album.functionName}, ${meta}`}
-      className={cn(
-        "group/tile relative aspect-video shrink-0 cursor-pointer overflow-hidden rounded-tile bg-surface outline-none",
-        "transition-transform duration-200 ease-out hover:z-10 hover:scale-[1.08] focus-visible:z-10 focus-visible:scale-[1.08]",
-        className,
-      )}
-    >
+  const body = (
+    <>
       <div className="absolute inset-0" style={cover(album.hue)} />
+      {album.coverUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, already resized
+        <img src={album.coverUrl} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+      ) : null}
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
-
+    </>
+  );
+  const tileClass = cn(
+    "group/tile relative block aspect-video shrink-0 cursor-pointer overflow-hidden rounded-tile bg-surface outline-none",
+    "transition-transform duration-200 ease-out hover:z-10 hover:scale-[1.08] focus-visible:z-10 focus-visible:scale-[1.08]",
+    className,
+  );
+  const label = `${album.title}, ${album.functionName}${meta ? `, ${meta}` : ""}`;
+  const inner = (
+    <>
+      {body}
       <div className="absolute top-2 left-2 flex gap-1">
         {album.isNew ? <Badge kind="new" /> : null}
         {album.visibility === "PRIVATE" ? <Badge kind="private" /> : null}
@@ -48,7 +55,6 @@ export function Tile({ album, className }: { album: DemoAlbum; className?: strin
           <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.24-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
         </svg>
       ) : null}
-
       <div className="absolute inset-x-0 bottom-0 p-2.5 md:p-3">
         <p className="font-display text-xl leading-none tracking-wide text-text md:text-2xl">{album.title}</p>
         <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 group-hover/tile:grid-rows-[1fr] group-focus-visible/tile:grid-rows-[1fr]">
@@ -56,16 +62,27 @@ export function Tile({ album, className }: { album: DemoAlbum; className?: strin
             <p className="pt-1 text-xs text-text-muted">
               {album.functionName} · {album.owner}
             </p>
-            <p className="text-xs text-text-muted">{meta}</p>
+            <p className="text-xs text-text-muted">{meta || "Empty so far"}</p>
           </div>
         </div>
       </div>
-
       {album.progress !== undefined ? (
         <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
           <div className="h-full bg-primary" style={{ width: `${Math.round(album.progress * 100)}%` }} />
         </div>
       ) : null}
+    </>
+  );
+  if (album.href) {
+    return (
+      <Link href={album.href} aria-label={label} className={tileClass}>
+        {inner}
+      </Link>
+    );
+  }
+  return (
+    <article tabIndex={0} aria-label={label} className={tileClass}>
+      {inner}
     </article>
   );
 }

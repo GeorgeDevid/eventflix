@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hueFor } from "@/lib/hue";
 import { Badge } from "@/components/ui/Badge";
 
 type Card = {
@@ -10,12 +11,6 @@ type Card = {
   function: { name: string } | null;
   _count: { items: number };
 };
-
-function hueFor(id: string) {
-  let h = 0;
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return h;
-}
 
 export function AlbumCard({ album }: { album: Card }) {
   const hue = hueFor(album.id);

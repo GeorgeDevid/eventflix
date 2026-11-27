@@ -10,6 +10,7 @@
 
 import type * as albums from "../albums.js";
 import type * as auth from "../auth.js";
+import type * as browse from "../browse.js";
 import type * as lib from "../lib.js";
 import type * as media from "../media.js";
 import type * as seed from "../seed.js";
@@ -23,6 +24,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   albums: typeof albums;
   auth: typeof auth;
+  browse: typeof browse;
   lib: typeof lib;
   media: typeof media;
   seed: typeof seed;
