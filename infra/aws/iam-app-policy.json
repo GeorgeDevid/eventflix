@@ -1,0 +1,34 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EventflixObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject",
+        "s3:DeleteObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": [
+        "arn:aws:s3:::my-bucket-629690103049-us-east-2/originals/*",
+        "arn:aws:s3:::my-bucket-629690103049-us-east-2/derived/*",
+        "arn:aws:s3:::my-bucket-629690103049-us-east-2/avatars/*"
+      ]
+    },
+    {
+      "Sid": "EventflixListOwnPrefixes",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::my-bucket-629690103049-us-east-2",
+      "Condition": { "StringLike": { "s3:prefix": ["originals/*", "derived/*", "avatars/*"] } }
+    },
+    {
+      "Sid": "EventflixListMultipart",
+      "Effect": "Allow",
+      "Action": "s3:ListBucketMultipartUploads",
+      "Resource": "arn:aws:s3:::my-bucket-629690103049-us-east-2"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "CORSRules": [
+    {
+      "ID": "eventflix-browser-uploads",
+      "AllowedOrigins": ["http://localhost:3000", "https://*.vercel.app"],
+      "AllowedMethods": ["PUT", "GET", "HEAD"],
+      "AllowedHeaders": ["*"],
+      "ExposeHeaders": ["ETag"],
+      "MaxAgeSeconds": 3600
+    }
+  ]
+}

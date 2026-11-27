@@ -1,0 +1,23 @@
+{
+  "Rules": [
+    {
+      "ID": "abort-stalled-multipart-uploads",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "" },
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 7 }
+    },
+    {
+      "ID": "originals-to-glacier-instant-retrieval",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "originals/" },
+      "Transitions": [{ "Days": 90, "StorageClass": "GLACIER_IR" }]
+    },
+    {
+      "ID": "expire-deleted-versions-after-30-days",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "" },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 30 },
+      "Expiration": { "ExpiredObjectDeleteMarker": true }
+    }
+  ]
+}
