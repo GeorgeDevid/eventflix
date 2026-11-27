@@ -3,9 +3,12 @@
  * Run: npm run db:seed   (needs DATABASE_URL and OWNER_EMAIL)
  * Safe to re-run: everything is upserted.
  */
+import "dotenv/config";
+import { createHash, randomBytes } from "node:crypto";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
 const events = [
   {
@@ -66,6 +69,22 @@ async function main() {
       });
     }
     console.log(`✓ ${e.title} (${e.functions.length} functions)`);
+  }
+
+  // First sign-in: a one-time link for the owner to set a password (no passwords in env files).
+  if (!owner.passwordHash) {
+    const token = randomBytes(32).toString("base64url");
+    await prisma.invite.create({
+      data: {
+        email: owner.email,
+        role: "OWNER",
+        tokenHash: createHash("sha256").update(token).digest("hex"),
+        invitedById: owner.id,
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      },
+    });
+    const base = process.env.APP_URL ?? "http://localhost:3000";
+    console.log(`\nSet your password (valid 7 days, works once):\n${base}/invite/${token}\n`);
   }
 }
 

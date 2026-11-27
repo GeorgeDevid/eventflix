@@ -25,13 +25,13 @@ export function Row({ title, children }: { title: string; children: ReactNode })
 
   return (
     <section className="group/row relative" aria-label={title}>
-      <h2 className="text-text mb-2 px-4 text-lg font-semibold md:px-12 md:text-xl">{title}</h2>
+      <h2 className="mb-2 px-4 text-lg font-semibold text-text md:px-12 md:text-xl">{title}</h2>
       <div className="relative">
         <button
           type="button"
           aria-label={`Scroll ${title} left`}
           onClick={() => scroll(-1)}
-          className="bg-bg/60 text-text absolute inset-y-0 left-0 z-20 hidden w-12 items-center justify-center opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 md:flex"
+          className="absolute inset-y-0 left-0 z-20 hidden w-12 items-center justify-center bg-bg/60 text-text opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 md:flex"
         >
           <Arrow dir="left" />
         </button>
@@ -45,7 +45,7 @@ export function Row({ title, children }: { title: string; children: ReactNode })
           type="button"
           aria-label={`Scroll ${title} right`}
           onClick={() => scroll(1)}
-          className="bg-bg/60 text-text absolute inset-y-0 right-0 z-20 hidden w-12 items-center justify-center opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 md:flex"
+          className="absolute inset-y-0 right-0 z-20 hidden w-12 items-center justify-center bg-bg/60 text-text opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 md:flex"
         >
           <Arrow dir="right" />
         </button>

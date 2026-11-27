@@ -43,7 +43,7 @@ export default function StyleguidePage() {
     <main className="mx-auto w-full max-w-6xl space-y-10 px-4 py-12 md:px-8">
       <header className="space-y-4">
         <Wordmark size="lg" />
-        <p className="text-text-muted max-w-2xl">
+        <p className="max-w-2xl text-text-muted">
           Design system v0 (EF-004). Dark theme only. Streaming-style layout with Eventflix&rsquo;s own brand:
           crimson and kasavu gold on near-black.
         </p>
@@ -52,12 +52,12 @@ export default function StyleguidePage() {
       <Section title="Colour tokens">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {tokens.map(([name, hex, use]) => (
-            <div key={name} className="bg-surface overflow-hidden rounded-lg ring-1 ring-white/10">
+            <div key={name} className="overflow-hidden rounded-lg bg-surface ring-1 ring-white/10">
               <div className="h-16" style={{ background: hex }} />
               <div className="p-3 text-sm">
                 <p className="font-semibold">{name}</p>
-                <p className="text-text-muted font-mono text-xs">{hex}</p>
-                <p className="text-text-muted text-xs">{use}</p>
+                <p className="font-mono text-xs text-text-muted">{hex}</p>
+                <p className="text-xs text-text-muted">{use}</p>
               </div>
             </div>
           ))}
@@ -69,7 +69,7 @@ export default function StyleguidePage() {
         <div className="space-y-2">
           {scale.map((px) => (
             <p key={px} style={{ fontSize: px }} className="leading-tight">
-              <span className="text-text-muted mr-3 inline-block w-12 font-mono text-xs">{px}px</span>
+              <span className="mr-3 inline-block w-12 font-mono text-xs text-text-muted">{px}px</span>
               Inter · The Sangeeth Night videos are up
             </p>
           ))}

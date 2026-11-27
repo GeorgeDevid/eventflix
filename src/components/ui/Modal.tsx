@@ -29,7 +29,7 @@ export function Modal({ open, onClose, title, children, actions }: Props) {
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="bg-surface text-text m-auto w-[min(92vw,480px)] rounded-lg p-0 shadow-2xl backdrop:bg-black/70"
+      className="m-auto w-[min(92vw,480px)] rounded-lg bg-surface p-0 text-text shadow-2xl backdrop:bg-black/70"
       aria-labelledby="modal-title"
     >
       <div className="flex flex-col gap-4 p-6">

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { AvatarPlaceholder, UserMenu } from "./UserMenu";
 import { Wordmark } from "@/components/Wordmark";
 import { Button } from "@/components/ui/Button";
 
@@ -15,10 +17,10 @@ export function NavBar() {
         <Link href="/" className="shrink-0">
           <Wordmark size="sm" />
         </Link>
-        <ul className="text-text-muted hidden gap-5 text-sm md:flex">
+        <ul className="hidden gap-5 text-sm text-text-muted md:flex">
           {links.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="hover:text-text transition-colors">
+              <Link href={l.href} className="transition-colors hover:text-text">
                 {l.label}
               </Link>
             </li>
@@ -28,7 +30,7 @@ export function NavBar() {
           <button
             type="button"
             aria-label="Search"
-            className="text-text grid size-11 place-items-center rounded hover:bg-white/10"
+            className="grid size-11 place-items-center rounded text-text hover:bg-white/10"
           >
             <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2">
               <circle cx="11" cy="11" r="7" />
@@ -38,12 +40,9 @@ export function NavBar() {
           <Button size="sm" disabled title="Uploads open in Phase 1" className="hidden sm:inline-flex">
             Upload
           </Button>
-          <span
-            aria-label="Signed in as George"
-            className="from-accent to-primary font-display text-bg grid size-9 place-items-center rounded bg-gradient-to-br text-lg"
-          >
-            G
-          </span>
+          <Suspense fallback={<AvatarPlaceholder />}>
+            <UserMenu />
+          </Suspense>
         </div>
       </nav>
     </header>

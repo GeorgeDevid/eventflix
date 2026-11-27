@@ -10,7 +10,7 @@ export default function HomePage() {
       <NavBar />
       <main className="pb-24">
         <Hero />
-        <p className="bg-surface text-text-muted relative z-10 mx-4 mb-2 w-fit rounded px-3 py-1.5 text-xs md:mx-12">
+        <p className="relative z-10 mx-4 mb-2 w-fit rounded bg-surface px-3 py-1.5 text-xs text-text-muted md:mx-12">
           Preview with sample data — real albums arrive in Phase 1.
         </p>
         <div id="events" className="space-y-2">
@@ -25,9 +25,9 @@ export default function HomePage() {
           ))}
         </div>
       </main>
-      <footer className="text-text-muted px-4 pb-10 text-xs md:px-12">
+      <footer className="px-4 pb-10 text-xs text-text-muted md:px-12">
         Eventflix · private family site ·{" "}
-        <a className="hover:text-text underline" href="/styleguide">
+        <a className="underline hover:text-text" href="/styleguide">
           Styleguide
         </a>
       </footer>

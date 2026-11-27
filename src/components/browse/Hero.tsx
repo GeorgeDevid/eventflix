@@ -18,18 +18,18 @@ export function Hero() {
           ].join(","),
         }}
       />
-      <div aria-hidden className="from-bg/90 via-bg/40 absolute inset-0 bg-gradient-to-r to-transparent" />
-      <div aria-hidden className="from-bg absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t to-transparent" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-bg/90 via-bg/40 to-transparent" />
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-bg to-transparent" />
 
       <div className="relative z-10 max-w-3xl px-4 pt-28 pb-16 md:px-12 md:pb-24">
-        <p className="text-accent text-sm font-semibold tracking-[0.3em] uppercase">{e.kicker}</p>
-        <h1 id="hero-title" className="font-display text-text mt-2 text-7xl leading-[0.9] md:text-9xl">
+        <p className="text-sm font-semibold tracking-[0.3em] text-accent uppercase">{e.kicker}</p>
+        <h1 id="hero-title" className="mt-2 font-display text-7xl leading-[0.9] text-text md:text-9xl">
           {e.title}
         </h1>
-        <p className="text-text-muted mt-3 text-sm">
+        <p className="mt-3 text-sm text-text-muted">
           {e.dates} · {e.functions.length} functions
         </p>
-        <p className="text-text/90 mt-4 max-w-xl text-base md:text-lg">{e.blurb}</p>
+        <p className="mt-4 max-w-xl text-base text-text/90 md:text-lg">{e.blurb}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <a href="#continue" className={buttonClasses("primary", "lg")}>
             <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-current">

@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             className={cn(
-              "bg-surface-raised text-text pointer-events-auto rounded border-l-4 px-4 py-3 text-sm shadow-lg",
+              "pointer-events-auto rounded border-l-4 bg-surface-raised px-4 py-3 text-sm text-text shadow-lg",
               toneStyles[t.tone],
             )}
           >

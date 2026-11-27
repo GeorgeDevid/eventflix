@@ -19,10 +19,13 @@ Preview screens with sample data: `/` (home browse) and `/sign-in`.
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run build      # production build
-npm run lint && npm run typecheck
+cp .env.example .env            # set DATABASE_URL (local Postgres or Neon) and OWNER_EMAIL
+npx prisma migrate deploy       # create the tables
+npm run db:seed                 # three weddings + your owner account; prints a one-time link to set your password
+npm run dev                     # http://localhost:3000
 ```
+
+Checks: `npm run lint && npm run typecheck && npm test && npm run build`. The database tests run when `DATABASE_URL` is set.
 
 ## AWS
 

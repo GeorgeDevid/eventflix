@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "typecheck:scripts": "tsc --noEmit -p tsconfig.scripts.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -23,8 +23,11 @@
     "@aws-sdk/client-ssm": "^3.1178.0",
     "@aws-sdk/cloudfront-signer": "^3.1177.0",
     "@aws-sdk/s3-request-presigner": "^3.1178.0",
+    "@node-rs/argon2": "^2.2.2",
+    "@prisma/adapter-pg": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "next": "16.4.6",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1"
@@ -32,8 +35,10 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "^18.0.10",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "prettier": "^3.10.1",
@@ -46,8 +51,5 @@
   },
   "engines": {
     "node": ">=22"
-  },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
   }
 }

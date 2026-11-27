@@ -31,7 +31,7 @@ export function Tile({ album, className }: { album: DemoAlbum; className?: strin
       tabIndex={0}
       aria-label={`${album.title}, ${album.functionName}, ${meta}`}
       className={cn(
-        "group/tile rounded-tile bg-surface relative aspect-video shrink-0 cursor-pointer overflow-hidden outline-none",
+        "group/tile relative aspect-video shrink-0 cursor-pointer overflow-hidden rounded-tile bg-surface outline-none",
         "transition-transform duration-200 ease-out hover:z-10 hover:scale-[1.08] focus-visible:z-10 focus-visible:scale-[1.08]",
         className,
       )}
@@ -44,26 +44,26 @@ export function Tile({ album, className }: { album: DemoAlbum; className?: strin
         {album.visibility === "PRIVATE" ? <Badge kind="private" /> : null}
       </div>
       {album.videoCount > 0 ? (
-        <svg aria-hidden viewBox="0 0 24 24" className="fill-text/90 absolute top-2 right-2 size-5">
+        <svg aria-hidden viewBox="0 0 24 24" className="absolute top-2 right-2 size-5 fill-text/90">
           <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.24-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
         </svg>
       ) : null}
 
       <div className="absolute inset-x-0 bottom-0 p-2.5 md:p-3">
-        <p className="font-display text-text text-xl leading-none tracking-wide md:text-2xl">{album.title}</p>
+        <p className="font-display text-xl leading-none tracking-wide text-text md:text-2xl">{album.title}</p>
         <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 group-hover/tile:grid-rows-[1fr] group-focus-visible/tile:grid-rows-[1fr]">
           <div className="overflow-hidden">
-            <p className="text-text-muted pt-1 text-xs">
+            <p className="pt-1 text-xs text-text-muted">
               {album.functionName} · {album.owner}
             </p>
-            <p className="text-text-muted text-xs">{meta}</p>
+            <p className="text-xs text-text-muted">{meta}</p>
           </div>
         </div>
       </div>
 
       {album.progress !== undefined ? (
         <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
-          <div className="bg-primary h-full" style={{ width: `${Math.round(album.progress * 100)}%` }} />
+          <div className="h-full bg-primary" style={{ width: `${Math.round(album.progress * 100)}%` }} />
         </div>
       ) : null}
     </article>

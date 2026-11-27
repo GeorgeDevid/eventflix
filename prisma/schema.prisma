@@ -2,7 +2,8 @@
 // Metadata lives here; photos and videos live only in S3, referenced by key.
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  engineType      = "client"
 }
 
 datasource db {
@@ -58,6 +59,42 @@ model User {
   uploads       MediaItem[]
   progress      WatchProgress[]
   auditEntries  AuditLog[]
+  sessions      Session[]
+  resets        PasswordReset[]
+}
+
+/// Server-side session. The cookie holds a random token; only its SHA-256 is stored.
+model Session {
+  id        String   @id // sha256(token)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime // 1 hour
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+/// Sign-in attempts for rate limiting (EF-103: 5 failures in 15 minutes pauses sign-in).
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  ip        String?
+  succeeded Boolean
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
 }
 
 model Invite {

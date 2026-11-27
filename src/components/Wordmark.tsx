@@ -12,12 +12,12 @@ const sizes = {
 export function Wordmark({ size = "md", className }: Props) {
   return (
     <span className={cn("inline-flex flex-col leading-none", className)} aria-label="Eventflix">
-      <span aria-hidden className={cn("font-display text-accent tracking-[0.06em]", sizes[size])}>
+      <span aria-hidden className={cn("font-display tracking-[0.06em] text-accent", sizes[size])}>
         EVENTFLIX
       </span>
       <span aria-hidden className="mt-1 flex flex-col gap-[2px]">
-        <span className="bg-accent h-[2px] w-full" />
-        <span className="bg-primary h-px w-full" />
+        <span className="h-[2px] w-full bg-accent" />
+        <span className="h-px w-full bg-primary" />
       </span>
     </span>
   );
