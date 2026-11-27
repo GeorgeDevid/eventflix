@@ -16,7 +16,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate || echo \"prisma generate skipped\"",
-    "test": "vitest run"
+    "test": "vitest run",
+    "vercel-build": "prisma migrate deploy && (test -z \"$OWNER_EMAIL\" || tsx prisma/seed.ts) && next build"
   },
   "dependencies": {
     "@aws-sdk/client-codebuild": "^3.1179.0",
