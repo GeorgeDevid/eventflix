@@ -6,14 +6,14 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { AcceptInviteForm } from "@/components/auth/forms";
 import { RowSkeleton } from "@/components/ui/Skeleton";
 import { findOpenInvite } from "@/server/auth/core";
-import { db } from "@/server/db";
+import { backend } from "@/server/backend";
 
 export const metadata: Metadata = { title: "Accept invite" };
 
 async function Invite({ params }: { params: PageProps<"/invite/[token]">["params"] }) {
   const { token } = await params;
   await connection();
-  const invite = await findOpenInvite(db(), token);
+  const invite = await findOpenInvite(backend(), token);
   if (!invite) {
     return (
       <p className="text-text-muted">

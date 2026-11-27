@@ -2,7 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { db } from "../db";
+import { backend } from "../backend";
 import { createSession, revokeSession, userFromSession, type SessionUser } from "./core";
 
 export const SESSION_COOKIE = "ef_session";
@@ -26,7 +26,7 @@ export async function clientInfo() {
 
 export async function startSession(userId: string, remember: boolean) {
   const { userAgent } = await clientInfo();
-  const { token, expiresAt } = await createSession(db(), userId, remember, userAgent);
+  const { token, expiresAt } = await createSession(backend(), userId, remember, userAgent);
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -40,7 +40,7 @@ export async function startSession(userId: string, remember: boolean) {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
-  if (token) await revokeSession(db(), token);
+  if (token) await revokeSession(backend(), token);
   jar.delete(SESSION_COOKIE);
 }
 
@@ -48,7 +48,7 @@ export async function endSession() {
 export async function getCurrentUser(): Promise<SessionUser | null> {
   await connection(); // per-request: session expiry is checked against the current time
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  return userFromSession(db(), token);
+  return userFromSession(backend(), token);
 }
 
 export async function requireUser(): Promise<SessionUser> {

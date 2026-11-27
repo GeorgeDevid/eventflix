@@ -7,15 +7,15 @@ import { NavBar } from "@/components/browse/NavBar";
 import { RowSkeleton } from "@/components/ui/Skeleton";
 import { listEventsWithFunctions, listMyAlbums } from "@/server/albums";
 import { requireUser } from "@/server/auth/session";
-import { db } from "@/server/db";
+import { backend } from "@/server/backend";
 
 export const metadata: Metadata = { title: "My Eventflix" };
 
 async function Mine() {
   const user = await requireUser();
   const [{ active, trashed }, events] = await Promise.all([
-    listMyAlbums(db(), user),
-    listEventsWithFunctions(db()),
+    listMyAlbums(backend(), user),
+    listEventsWithFunctions(backend()),
   ]);
   const canCreate = user.role !== "VIEWER";
 

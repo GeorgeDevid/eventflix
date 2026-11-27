@@ -7,7 +7,7 @@ Eventflix is a private, invite-only, Netflix-style site for the family's wedding
 - AWS project Region: **us-east-2** (Ohio). Create every Regional resource there.
 - S3 bucket: `my-bucket-629690103049-us-east-2`. It must never be public; serve media only through signed CloudFront URLs.
 - AWS CLI profile for local tools: `eventflix` (see `.mcp.json` and `scripts/setup-aws.sh`).
-- Stack: Next.js (App Router, TypeScript), Tailwind, Auth.js, Prisma + Neon Postgres, Resend, S3, CloudFront, Lambda (sharp), MediaConvert, EventBridge. Hosted on Vercel.
+- Stack: Next.js (App Router, TypeScript), Tailwind, Auth.js, Convex (database; only the Next.js server calls it, with a shared secret), Resend, S3, CloudFront, Lambda (sharp), MediaConvert, EventBridge. Hosted on Vercel.
 - Uploads go browser → S3 with presigned multipart URLs; the app server never carries file bytes.
 - New albums default to Private. Every album and media query goes through one `canView(user, album)` check.
 - Never commit secrets. `.env.example` lists the variables; real values live in Vercel.

@@ -1,13 +1,13 @@
 "use server";
 
-import type { Role } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { db } from "../db";
+import { backend } from "../backend";
 import { inviteEmail, resetEmail, sendEmail } from "../email";
 import {
   acceptInvite,
   AuthError,
+  type Role,
   authenticate,
   createInvite,
   requestPasswordReset,
@@ -26,7 +26,7 @@ function safeNext(value: string) {
 export async function signInAction(_: FormState, fd: FormData): Promise<FormState> {
   const { ip } = await clientInfo();
   try {
-    const user = await authenticate(db(), text(fd, "email"), text(fd, "password"), ip);
+    const user = await authenticate(backend(), text(fd, "email"), text(fd, "password"), ip);
     await startSession(user.id, fd.get("remember") === "on");
   } catch (err) {
     // Hand the email back so the form can refill it after React resets the form.
@@ -44,7 +44,7 @@ export async function signOutAction() {
 export async function acceptInviteAction(_: FormState, fd: FormData): Promise<FormState> {
   if (text(fd, "password") !== text(fd, "confirm")) return { error: "The two passwords don't match." };
   try {
-    const user = await acceptInvite(db(), text(fd, "token"), text(fd, "name"), text(fd, "password"));
+    const user = await acceptInvite(backend(), text(fd, "token"), text(fd, "name"), text(fd, "password"));
     await startSession(user.id, true);
   } catch (err) {
     if (err instanceof AuthError) return { error: err.message };
@@ -55,7 +55,7 @@ export async function acceptInviteAction(_: FormState, fd: FormData): Promise<Fo
 
 export async function forgotPasswordAction(_: FormState, fd: FormData): Promise<FormState> {
   const email = text(fd, "email");
-  const token = await requestPasswordReset(db(), email);
+  const token = await requestPasswordReset(backend(), email);
   if (token) {
     const { origin } = await clientInfo();
     await sendEmail(resetEmail(email, `${origin}/reset-password/${token}`));
@@ -69,7 +69,7 @@ export async function forgotPasswordAction(_: FormState, fd: FormData): Promise<
 export async function resetPasswordAction(_: FormState, fd: FormData): Promise<FormState> {
   if (text(fd, "password") !== text(fd, "confirm")) return { error: "The two passwords don't match." };
   try {
-    await resetPassword(db(), text(fd, "token"), text(fd, "password"));
+    await resetPassword(backend(), text(fd, "token"), text(fd, "password"));
   } catch (err) {
     if (err instanceof AuthError) return { error: err.message };
     throw err;
@@ -85,7 +85,7 @@ export async function createInviteAction(_: FormState, fd: FormData): Promise<Fo
   if (!ROLES.includes(role)) return { error: "Pick a role." };
   try {
     const email = text(fd, "email");
-    const { token } = await createInvite(db(), me, email, role);
+    const { token } = await createInvite(backend(), me, email, role);
     const { origin } = await clientInfo();
     const link = `${origin}/invite/${token}`;
     const sent = await sendEmail(inviteEmail(email.trim(), me.name, link));

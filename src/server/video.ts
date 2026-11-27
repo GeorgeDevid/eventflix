@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
 import { CodeBuildClient, StartBuildCommand } from "@aws-sdk/client-codebuild";
-import type { PrismaClient } from "@prisma/client";
+import { api } from "../../convex/_generated/api";
+import type { Backend } from "./backend";
 import { derivedKeys } from "@/lib/media";
 import { awsCredentials } from "./aws-credentials";
 import type { Storage } from "./processing";
@@ -90,7 +91,7 @@ export async function transcodeLocally(item: VideoJobTarget, storage: Storage) {
 type Meta = { durationSec: number; width: number; height: number; hasAudio: boolean };
 
 /** Marks a PROCESSING video READY once its job has written meta.json. Returns true when it changed. */
-export async function reconcileVideo(db: PrismaClient, mediaId: string, storage: Storage): Promise<boolean> {
+export async function reconcileVideo(be: Backend, mediaId: string, storage: Storage): Promise<boolean> {
   const keys = derivedKeys(mediaId);
   let meta: Meta;
   try {
@@ -98,16 +99,12 @@ export async function reconcileVideo(db: PrismaClient, mediaId: string, storage:
   } catch {
     return false; // job still running
   }
-  const res = await db.mediaItem.updateMany({
-    where: { id: mediaId, type: "VIDEO", status: "PROCESSING" },
-    data: {
-      status: "READY",
-      posterKey: keys.poster,
-      hlsKey: keys.hlsMaster,
-      durationSec: Number(meta.durationSec) || null,
-      width: Math.round(Number(meta.width)) || null,
-      height: Math.round(Number(meta.height)) || null,
-    },
+  return be.mutation(api.media.videoReady, {
+    mediaId,
+    posterKey: keys.poster,
+    hlsKey: keys.hlsMaster,
+    durationSec: Number(meta.durationSec) || undefined,
+    width: Math.round(Number(meta.width)) || undefined,
+    height: Math.round(Number(meta.height)) || undefined,
   });
-  return res.count === 1;
 }

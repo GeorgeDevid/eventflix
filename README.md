@@ -10,7 +10,7 @@ Phase 0 — Foundations. The full plan (user stories, phases, architecture, data
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | EF-001 Project skeleton    | Next.js 16 (App Router, Cache Components), TypeScript, Tailwind 4, ESLint, Prettier, GitHub Actions CI                   |
 | EF-002 Locked-down storage | Bucket hardened and app policy created — see `infra/aws/README.md`. CloudFront and the budget alarm are still to do.     |
-| EF-003 Database and seed   | Prisma schema for all 9 models; `npm run db:seed` creates the three weddings and their functions. Needs a Neon database. |
+| EF-003 Database and seed   | Convex schema (`convex/schema.ts`); `npm run db:seed` creates the three weddings, their functions and the owner account. |
 | EF-004 Design system v0    | Tokens, fonts, Button, Input, Badge, Tile, Row, Modal, Toast, Skeleton, wordmark. See `/styleguide`.                     |
 
 Preview screens with sample data: `/` (home browse) and `/sign-in`.
@@ -19,13 +19,14 @@ Preview screens with sample data: `/` (home browse) and `/sign-in`.
 
 ```bash
 npm install
-cp .env.example .env            # set DATABASE_URL (local Postgres or Neon) and OWNER_EMAIL
-npx prisma migrate deploy       # create the tables
+cp .env.example .env            # set OWNER_EMAIL and EVENTFLIX_SERVER_SECRET
+npm run convex:dev              # local Convex backend; copy CONVEX_URL from .env.local into NEXT_PUBLIC_CONVEX_URL
+npx convex env set EVENTFLIX_SERVER_SECRET <same value as .env>
 npm run db:seed                 # three weddings + your owner account; prints a one-time link to set your password
 npm run dev                     # http://localhost:3000
 ```
 
-Checks: `npm run lint && npm run typecheck && npm test && npm run build`. The database tests run only when `TEST_DATABASE_URL` points at a throwaway database (they empty their tables).
+Checks: `npm run lint && npm run typecheck && npm test && npm run build`. Database tests run the real Convex functions in memory (convex-test), so they need no setup.
 
 No AWS on your machine? Run `node scripts/fake-s3.mjs` and set `S3_ENDPOINT=http://localhost:4566`, `S3_BUCKET=eventflix-local` and any `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`; uploads then land in `/tmp/fake-s3`.
 
@@ -54,7 +55,7 @@ CLAUDE.md            project instructions + AWS Agent Toolkit rules (new AWS exp
 .env.example         environment variables the app needs
 scripts/setup-aws.*  one-time AWS CLI + Agent Toolkit setup
 infra/aws/           bucket + IAM config as code, apply script
-prisma/              schema and seed
+convex/              database schema and functions (server-only; each call carries the server secret)
 src/app/             pages: home, sign-in, styleguide
 src/components/      ui/ (design system) and browse/ (hero, rows, tiles)
 ```

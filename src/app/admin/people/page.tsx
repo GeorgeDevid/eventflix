@@ -4,15 +4,16 @@ import { Suspense } from "react";
 import { InviteForm } from "@/components/auth/forms";
 import { NavBar } from "@/components/browse/NavBar";
 import { RowSkeleton } from "@/components/ui/Skeleton";
+import { listPeople } from "@/server/auth/core";
 import { requireUser } from "@/server/auth/session";
-import { db } from "@/server/db";
+import { backend } from "@/server/backend";
 
 export const metadata: Metadata = { title: "People and invites" };
 
 const roleLabel = { OWNER: "Owner", ADMIN: "Family admin", MEMBER: "Member", VIEWER: "Viewer" } as const;
-const fmt = (d: Date | null) =>
+const fmt = (d: number | null) =>
   d
-    ? d.toLocaleDateString("en-CA", {
+    ? new Date(d).toLocaleDateString("en-CA", {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -23,26 +24,7 @@ const fmt = (d: Date | null) =>
 async function People() {
   const me = await requireUser();
   if (me.role !== "OWNER" && me.role !== "ADMIN") notFound();
-  const now = new Date();
-  const [users, invites] = await Promise.all([
-    db().user.findMany({
-      orderBy: { createdAt: "asc" },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        status: true,
-        lastLoginAt: true,
-        passwordHash: true,
-      },
-    }),
-    db().invite.findMany({
-      where: { acceptedAt: null, expiresAt: { gt: now } },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, email: true, role: true, expiresAt: true },
-    }),
-  ]);
+  const { users, invites } = await listPeople(backend(), me);
 
   return (
     <div className="space-y-10">
@@ -91,9 +73,7 @@ async function People() {
                     {u.status === "DISABLED" ? (
                       <span className="ml-2 text-xs text-danger">disabled</span>
                     ) : null}
-                    {!u.passwordHash ? (
-                      <span className="ml-2 text-xs text-text-muted">not set up</span>
-                    ) : null}
+                    {!u.hasPassword ? <span className="ml-2 text-xs text-text-muted">not set up</span> : null}
                   </td>
                   <td className="px-4 py-3 text-text-muted">{u.email}</td>
                   <td className="px-4 py-3">{roleLabel[u.role]}</td>

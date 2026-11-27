@@ -11,7 +11,7 @@ import { MediaGrid } from "@/components/albums/MediaGrid";
 import { NotFoundError } from "@/lib/access";
 import { getAlbumForViewer } from "@/server/albums";
 import { requireUser } from "@/server/auth/session";
-import { db } from "@/server/db";
+import { backend } from "@/server/backend";
 import { viewUrl } from "@/server/media-urls";
 import { getObjectBuffer, putObjectBuffer } from "@/server/s3";
 import { reconcileVideo } from "@/server/video";
@@ -23,13 +23,13 @@ async function Album({ params }: { params: PageProps<"/albums/[id]">["params"] }
   const user = await requireUser();
   let album;
   try {
-    album = await getAlbumForViewer(db(), user, id);
+    album = await getAlbumForViewer(backend(), user, id);
     // Pick up finished video jobs (meta.json written) before rendering.
     const waiting = album.items.filter((m) => m.type === "VIDEO" && m.status === "PROCESSING");
     if (waiting.length > 0) {
       const storage = { get: getObjectBuffer, put: putObjectBuffer };
-      const changed = await Promise.all(waiting.map((m) => reconcileVideo(db(), m.id, storage)));
-      if (changed.some(Boolean)) album = await getAlbumForViewer(db(), user, id);
+      const changed = await Promise.all(waiting.map((m) => reconcileVideo(backend(), m.id, storage)));
+      if (changed.some(Boolean)) album = await getAlbumForViewer(backend(), user, id);
     }
   } catch (err) {
     if (err instanceof NotFoundError) notFound();

@@ -14,7 +14,7 @@ export type Viewer = {
 export type AlbumAccessFields = {
   ownerId: string;
   visibility: "PUBLIC" | "PRIVATE";
-  deletedAt: Date | null;
+  deletedAt: Date | number | null;
 };
 
 function active(viewer: Viewer | null | undefined): viewer is Viewer {
