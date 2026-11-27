@@ -14,8 +14,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "test": "vitest run",
     "vercel-build": "bash scripts/vercel-build.sh",
-    "convex:dev": "convex dev",
-    "build:app": "(test -z \"$OWNER_EMAIL\" || tsx scripts/seed.ts) && next build"
+    "convex:dev": "convex dev"
   },
   "dependencies": {
     "@aws-sdk/client-codebuild": "^3.1179.0",

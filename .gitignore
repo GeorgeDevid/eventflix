@@ -19,3 +19,4 @@ dist/
 next-env.d.ts
 coverage/
 npm-debug.log*
+.convex-url
