@@ -93,6 +93,8 @@ export default defineSchema({
     bytesTotal: v.number(),
     allowDownload: v.boolean(),
     deletedAt: v.optional(v.number()), // soft delete: 30-day trash
+    hiddenAt: v.optional(v.number()), // an admin hid this Public album from the family (EF-303)
+    hiddenById: v.optional(v.id("users")),
   })
     .index("by_owner", ["ownerId"])
     .index("by_visibility_event", ["visibility", "eventId"]),

@@ -64,3 +64,11 @@ describe("assertCanView", () => {
     expect(() => assertCanView(cousin, pub)).not.toThrow();
   });
 });
+
+describe("hidden albums (EF-303)", () => {
+  it("a hidden Public album is visible to its owner only", () => {
+    const hidden = { ...pub, hiddenAt: new Date() };
+    expect(canView(owner, hidden)).toBe(true);
+    for (const v of [cousin, admin, siteOwner, elder]) expect(canView(v, hidden)).toBe(false);
+  });
+});

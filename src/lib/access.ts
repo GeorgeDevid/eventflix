@@ -15,6 +15,8 @@ export type AlbumAccessFields = {
   ownerId: string;
   visibility: "PUBLIC" | "PRIVATE";
   deletedAt: Date | number | null;
+  /** Set when an admin hid a Public album from the family (EF-303). */
+  hiddenAt?: Date | number | null;
 };
 
 function active(viewer: Viewer | null | undefined): viewer is Viewer {
@@ -24,12 +26,12 @@ function active(viewer: Viewer | null | undefined): viewer is Viewer {
 /**
  * Public albums: every signed-in, active member. Private albums: only the owner.
  * Admins and the Owner role do NOT get to open other people's private albums.
- * Trashed albums: only the owner (so they can restore them).
+ * Trashed albums, and albums an admin hid: only the owner (so they can restore or fix them).
  */
 export function canView(viewer: Viewer | null | undefined, album: AlbumAccessFields): boolean {
   if (!active(viewer)) return false;
   if (viewer.id === album.ownerId) return true;
-  if (album.deletedAt) return false;
+  if (album.deletedAt || album.hiddenAt) return false;
   return album.visibility === "PUBLIC";
 }
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { HideAlbumButton } from "@/components/admin/AdminControls";
 import { EditAlbumButton, TrashButton, VisibilitySwitch } from "@/components/albums/AlbumControls";
 import { NavBar } from "@/components/browse/NavBar";
 import { Badge } from "@/components/ui/Badge";
@@ -89,6 +90,17 @@ async function Album({
           By {album.owner.name} · {album.itemCount} item{album.itemCount === 1 ? "" : "s"}
           {processing > 0 ? ` · ${processing} still processing` : ""}
         </p>
+        {album.hiddenAt && album.canEdit ? (
+          <p role="status" className="rounded border-l-4 border-l-accent bg-surface px-4 py-3 text-sm">
+            A family admin hid this album from everyone else. Only you can see it. Ask George if you&apos;re
+            not sure why.
+          </p>
+        ) : null}
+        {album.canModerate && !album.hiddenAt ? (
+          <div className="flex items-center gap-2">
+            <HideAlbumButton albumId={album.id} title={album.title} />
+          </div>
+        ) : null}
         {album.canEdit && !album.deletedAt ? (
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-surface p-4">
             <VisibilitySwitch albumId={album.id} visibility={album.visibility} title={album.title} />

@@ -14,6 +14,7 @@ export const accessFields = (a: Doc<"albums">) => ({
   ownerId: a.ownerId as string,
   visibility: a.visibility,
   deletedAt: a.deletedAt ?? null,
+  hiddenAt: a.hiddenAt ?? null,
 });
 
 function cleanTitle(value: string) {
@@ -126,6 +127,12 @@ export const getForViewer = serverQuery({
       ...rest,
       description: album.description ?? null,
       coverMediaId: (album.coverMediaId ?? null) as string | null,
+      hiddenAt: album.hiddenAt ?? null,
+      canModerate:
+        viewer.status === "ACTIVE" &&
+        (viewer.role === "OWNER" || viewer.role === "ADMIN") &&
+        album.visibility === "PUBLIC" &&
+        album.ownerId !== viewer.user._id,
       allowDownload: album.allowDownload,
       items: visible,
       canEdit: canEditAlbum(viewer, accessFields(album)),

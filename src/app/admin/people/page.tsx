@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { InviteForm } from "@/components/auth/forms";
 import { NavBar } from "@/components/browse/NavBar";
 import { RowSkeleton } from "@/components/ui/Skeleton";
+import { CancelInviteButton, PersonControls } from "@/components/admin/AdminControls";
 import { listPeople } from "@/server/auth/core";
 import { requireUser } from "@/server/auth/session";
 import { backend } from "@/server/backend";
@@ -44,8 +45,9 @@ async function People() {
             {invites.map((i) => (
               <li key={i.id} className="flex flex-wrap justify-between gap-2 px-4 py-3 text-sm">
                 <span>{i.email}</span>
-                <span className="text-text-muted">
+                <span className="flex items-center gap-3 text-text-muted">
                   {roleLabel[i.role]} · expires {fmt(i.expiresAt)}
+                  {me.role === "OWNER" || i.role !== "ADMIN" ? <CancelInviteButton inviteId={i.id} /> : null}
                 </span>
               </li>
             ))}
@@ -63,6 +65,9 @@ async function People() {
                 <th className="px-4 py-3 font-medium">Email</th>
                 <th className="px-4 py-3 font-medium">Role</th>
                 <th className="px-4 py-3 font-medium">Last sign-in</th>
+                <th className="px-4 py-3 font-medium">
+                  <span className="sr-only">Manage</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
@@ -78,6 +83,17 @@ async function People() {
                   <td className="px-4 py-3 text-text-muted">{u.email}</td>
                   <td className="px-4 py-3">{roleLabel[u.role]}</td>
                   <td className="px-4 py-3 text-text-muted">{fmt(u.lastLoginAt)}</td>
+                  <td className="px-4 py-3">
+                    {u.id !== me.id && u.role !== "OWNER" && (me.role === "OWNER" || u.role !== "ADMIN") ? (
+                      <PersonControls
+                        userId={u.id}
+                        name={u.name}
+                        role={u.role}
+                        status={u.status}
+                        roles={me.role === "OWNER" ? ["ADMIN", "MEMBER", "VIEWER"] : ["MEMBER", "VIEWER"]}
+                      />
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
