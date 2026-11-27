@@ -13,7 +13,7 @@
     "format:check": "prettier --check .",
     "db:seed": "tsx scripts/seed.ts",
     "test": "vitest run",
-    "vercel-build": "node scripts/convex-secret.mjs && convex deploy --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL --cmd \"npm run build:app\"",
+    "vercel-build": "bash scripts/vercel-build.sh",
     "convex:dev": "convex dev",
     "build:app": "(test -z \"$OWNER_EMAIL\" || tsx scripts/seed.ts) && next build"
   },
