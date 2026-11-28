@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui/Button";
 const links = [
   { href: "/", label: "Home" },
   { href: "/events", label: "Events" },
+  { href: "/library", label: "Library" },
   { href: "/my", label: "My Eventflix" },
 ];
 
@@ -14,6 +15,7 @@ const icon = {
   "/": "M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
   "/events": "M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z",
   "/search": "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-3.5-3.5",
+  "/library": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   "/my": "M4 6h16M4 12h16M4 18h10",
 } as const;
 
@@ -22,15 +24,16 @@ function TabBar() {
   const tabs = [
     { href: "/", label: "Home" },
     { href: "/events", label: "Events" },
+    { href: "/library", label: "Library" },
     { href: "/search", label: "Search" },
-    { href: "/my", label: "My Eventflix" },
+    { href: "/my", label: "Mine" },
   ] as const;
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="grid grid-cols-4">
+      <ul className="grid grid-cols-5">
         {tabs.map((t) => (
           <li key={t.href}>
             <Link

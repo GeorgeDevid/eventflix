@@ -7,6 +7,7 @@ import { canEditAlbum, canUpload, canView } from "../src/lib/access";
 import { checkUpload, MAX_FILES_PER_BATCH, originalKey } from "../src/lib/media";
 import type { QueryCtx } from "./_generated/server";
 import { accessFields, ownAlbum } from "./albums";
+import { mediaType } from "./schema";
 import { albumError, audit, idOf, loadViewer, notFound, serverMutation, serverQuery } from "./lib";
 
 /** Creates an UPLOADING row per accepted file. The caller presigns S3 uploads for the returned keys. */
@@ -14,11 +15,12 @@ export const startUploads = serverMutation({
   args: {
     viewerId: v.string(),
     albumId: v.string(),
+    only: v.optional(mediaType), // Photos-only or Videos-only uploader
     files: v.array(
       v.object({ name: v.string(), type: v.string(), size: v.number(), fingerprint: v.optional(v.string()) }),
     ),
   },
-  handler: async (ctx, { viewerId, albumId, files }) => {
+  handler: async (ctx, { viewerId, albumId, files, only }) => {
     const viewer = await loadViewer(ctx, viewerId);
     if (!canUpload(viewer)) throw notFound();
     const { album } = await ownAlbum(ctx, viewerId, albumId);
@@ -38,7 +40,7 @@ export const startUploads = serverMutation({
     const seen = new Set<string>();
     for (const [index, f] of files.entries()) {
       const name = f.name.slice(0, 200) || "file";
-      const check = checkUpload(f.type, f.size);
+      const check = checkUpload(f.type, f.size, only);
       if (!check.ok) {
         rejected.push({ index, name, message: check.message });
         continue;
@@ -160,7 +162,13 @@ export const photoReady = serverMutation({
   },
   handler: async (ctx, { mediaId, ...fields }) => {
     const id = ctx.db.normalizeId("mediaItems", mediaId);
-    if (id) await ctx.db.patch(id, { status: "READY", ...fields });
+    const item = id ? await ctx.db.get(id) : null;
+    if (item)
+      await ctx.db.patch(item._id, {
+        status: "READY",
+        sortAt: fields.takenAt ?? item._creationTime,
+        ...fields,
+      });
   },
 });
 
@@ -186,7 +194,7 @@ export const videoReady = serverMutation({
     const id = ctx.db.normalizeId("mediaItems", mediaId);
     const item = id ? await ctx.db.get(id) : null;
     if (!item || item.type !== "VIDEO" || item.status !== "PROCESSING") return false;
-    await ctx.db.patch(item._id, { status: "READY", ...fields });
+    await ctx.db.patch(item._id, { status: "READY", sortAt: item._creationTime, ...fields });
     return true;
   },
 });

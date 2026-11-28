@@ -26,17 +26,38 @@ const ACCEPTED: Record<string, { kind: MediaKind; ext: string }> = {
 
 export const ACCEPT_ATTRIBUTE = Object.keys(ACCEPTED).join(",");
 
+/** File-picker filter for the Photos-only or Videos-only uploader. */
+export function acceptFor(only?: MediaKind): string {
+  if (!only) return ACCEPT_ATTRIBUTE;
+  const types = Object.entries(ACCEPTED)
+    .filter(([, v]) => v.kind === only)
+    .map(([t]) => t);
+  // iPhones label HEIC inconsistently; the extension keeps them pickable.
+  return only === "PHOTO" ? [...types, ".heic", ".heif"].join(",") : [...types, ".mov", ".mp4"].join(",");
+}
+
 export type UploadCheck =
   | { ok: true; kind: MediaKind; ext: string }
-  | { ok: false; reason: "unsupported-type" | "empty-file" | "too-large"; message: string };
+  | { ok: false; reason: "unsupported-type" | "wrong-kind" | "empty-file" | "too-large"; message: string };
 
-export function checkUpload(contentType: string, bytes: number): UploadCheck {
+/** `only` is set by the Photos-only or Videos-only uploader; the other kind is refused. */
+export function checkUpload(contentType: string, bytes: number, only?: MediaKind): UploadCheck {
   const match = ACCEPTED[contentType.toLowerCase()];
   if (!match) {
     return {
       ok: false,
       reason: "unsupported-type",
       message: "Only JPG, PNG, HEIC, WebP, MP4 and MOV files can be uploaded.",
+    };
+  }
+  if (only && match.kind !== only) {
+    return {
+      ok: false,
+      reason: "wrong-kind",
+      message:
+        only === "PHOTO"
+          ? "This is a video. Switch to Videos to add it."
+          : "This is a photo. Switch to Photos to add it.",
     };
   }
   if (!Number.isFinite(bytes) || bytes <= 0) {

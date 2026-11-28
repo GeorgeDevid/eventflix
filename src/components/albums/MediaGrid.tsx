@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
@@ -15,6 +15,11 @@ export type GridItem = {
   display: string | null;
   stream?: string | null;
   durationSec?: number | null;
+  /** Library: where the item lives, shown in the viewer with a link. */
+  caption?: string;
+  href?: string;
+  /** Library: heading shown before the first item of each group, e.g. "December 2026". */
+  group?: string;
 };
 
 function duration(sec: number) {
@@ -120,57 +125,63 @@ export function MediaGrid({
   return (
     <>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        {items.map((m) => (
-          <li
-            key={m.id}
-            className="group relative aspect-square overflow-hidden rounded-tile bg-surface"
-            data-media-status={m.status}
-          >
-            {m.status === "READY" && m.thumb ? (
-              <button
-                type="button"
-                onClick={() => open(m.id)}
-                className="block size-full transition-transform duration-200 hover:scale-105 focus-visible:scale-105"
-                aria-label={`Open ${m.type === "VIDEO" ? "video" : "photo"}`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, already resized */}
-                <img src={m.thumb} alt="" loading="lazy" className="size-full object-cover" />
-                {m.type === "VIDEO" ? (
-                  <span className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/80 to-transparent px-2 py-1.5 text-xs">
-                    <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-text">
-                      <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.24-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
-                    </svg>
-                    {m.durationSec ? duration(m.durationSec) : null}
+        {items.map((m, i) => (
+          <Fragment key={m.id}>
+            {m.group && m.group !== items[i - 1]?.group ? (
+              <li className="col-span-full pt-4 pb-1 text-lg font-semibold first:pt-0">
+                <h2>{m.group}</h2>
+              </li>
+            ) : null}
+            <li
+              className="group relative aspect-square overflow-hidden rounded-tile bg-surface"
+              data-media-status={m.status}
+            >
+              {m.status === "READY" && m.thumb ? (
+                <button
+                  type="button"
+                  onClick={() => open(m.id)}
+                  className="block size-full transition-transform duration-200 hover:scale-105 focus-visible:scale-105"
+                  aria-label={`Open ${m.type === "VIDEO" ? "video" : "photo"}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, already resized */}
+                  <img src={m.thumb} alt="" loading="lazy" className="size-full object-cover" />
+                  {m.type === "VIDEO" ? (
+                    <span className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/80 to-transparent px-2 py-1.5 text-xs">
+                      <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-text">
+                        <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.24-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
+                      </svg>
+                      {m.durationSec ? duration(m.durationSec) : null}
+                    </span>
+                  ) : null}
+                </button>
+              ) : (
+                <div className="grid size-full place-items-center p-2 pb-10 text-center text-xs text-text-muted">
+                  <span>
+                    {m.type === "VIDEO" ? "Video" : "Photo"}
+                    <br />
+                    {m.status === "FAILED" ? "Couldn't process this file" : "Processing…"}
                   </span>
-                ) : null}
-              </button>
-            ) : (
-              <div className="grid size-full place-items-center p-2 pb-10 text-center text-xs text-text-muted">
-                <span>
-                  {m.type === "VIDEO" ? "Video" : "Photo"}
-                  <br />
-                  {m.status === "FAILED" ? "Couldn't process this file" : "Processing…"}
+                </div>
+              )}
+              {editable && coverId === m.id ? (
+                <span className="pointer-events-none absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold">
+                  Cover
                 </span>
-              </div>
-            )}
-            {editable && coverId === m.id ? (
-              <span className="pointer-events-none absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold">
-                Cover
-              </span>
-            ) : null}
-            {editable ? (
-              <button
-                type="button"
-                onClick={() => setDeleting(m)}
-                aria-label={`Delete this ${m.type === "VIDEO" ? "video" : "photo"}`}
-                className="absolute top-2 right-2 rounded-full bg-black/70 p-1.5 opacity-100 transition-opacity hover:bg-danger focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-              >
-                <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-none stroke-current stroke-2">
-                  <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-                </svg>
-              </button>
-            ) : null}
-          </li>
+              ) : null}
+              {editable ? (
+                <button
+                  type="button"
+                  onClick={() => setDeleting(m)}
+                  aria-label={`Delete this ${m.type === "VIDEO" ? "video" : "photo"}`}
+                  className="absolute top-2 right-2 rounded-full bg-black/70 p-1.5 opacity-100 transition-opacity hover:bg-danger focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                >
+                  <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-none stroke-current stroke-2">
+                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                  </svg>
+                </button>
+              ) : null}
+            </li>
+          </Fragment>
         ))}
       </ul>
       {note ? (
@@ -227,6 +238,14 @@ export function MediaGrid({
             <div className="absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent p-4">
               <span className="text-sm text-text-muted">
                 {index! + 1} / {viewable.length}
+                {current.caption && current.href ? (
+                  <>
+                    {" · "}
+                    <a href={current.href} className="text-text underline-offset-2 hover:underline">
+                      {current.caption}
+                    </a>
+                  </>
+                ) : null}
               </span>
               <div className="flex gap-2">
                 {editable ? (

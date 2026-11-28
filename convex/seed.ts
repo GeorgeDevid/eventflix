@@ -94,6 +94,13 @@ export const run = serverMutation({
       seeded.push(`${e.title} (${e.functions.length} functions)`);
     }
 
+    // Library order for items that finished before sortAt existed (runs on each deploy; cheap once done).
+    const unsorted = await ctx.db
+      .query("mediaItems")
+      .withIndex("by_status_sortAt", (q) => q.eq("status", "READY").eq("sortAt", undefined))
+      .take(1000);
+    for (const m of unsorted) await ctx.db.patch(m._id, { sortAt: m.takenAt ?? m._creationTime });
+
     // First sign-in: a one-time link for the owner to set a password (no passwords in env files).
     let inviteCreated = false;
     if (!owner.passwordHash) {

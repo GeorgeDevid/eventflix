@@ -14,6 +14,7 @@ import type * as auth from "../auth.js";
 import type * as browse from "../browse.js";
 import type * as events from "../events.js";
 import type * as lib from "../lib.js";
+import type * as library from "../library.js";
 import type * as media from "../media.js";
 import type * as seed from "../seed.js";
 import type * as watch from "../watch.js";
@@ -31,6 +32,7 @@ declare const fullApi: ApiFromModules<{
   browse: typeof browse;
   events: typeof events;
   lib: typeof lib;
+  library: typeof library;
   media: typeof media;
   seed: typeof seed;
   watch: typeof watch;

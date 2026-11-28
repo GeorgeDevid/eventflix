@@ -115,8 +115,10 @@ export default defineSchema({
     takenAt: v.optional(v.number()),
     sha256: v.optional(v.string()), // "fp1:<hex>" quick fingerprint from the browser (EF-124)
     status: mediaStatus,
+    sortAt: v.optional(v.number()), // taken time, else upload time; set when READY (Library order)
   })
     .index("by_album", ["albumId"])
+    .index("by_status_sortAt", ["status", "sortAt"])
     .index("by_album_sha256", ["albumId", "sha256"])
     .index("by_originalKey", ["originalKey"]),
 

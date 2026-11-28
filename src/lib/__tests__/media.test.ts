@@ -37,3 +37,23 @@ describe("keys", () => {
     expect(() => derivedKeys("")).toThrow();
   });
 });
+
+describe("photos-only and videos-only uploads", () => {
+  it("refuses the other kind with a clear message, and filters the file picker", async () => {
+    const { acceptFor, checkUpload } = await import("../media");
+    expect(checkUpload("image/jpeg", 10, "PHOTO")).toMatchObject({ ok: true, kind: "PHOTO" });
+    expect(checkUpload("video/mp4", 10, "PHOTO")).toMatchObject({
+      ok: false,
+      reason: "wrong-kind",
+      message: expect.stringContaining("Switch to Videos"),
+    });
+    expect(checkUpload("image/heic", 10, "VIDEO")).toMatchObject({
+      ok: false,
+      reason: "wrong-kind",
+      message: expect.stringContaining("Switch to Photos"),
+    });
+    expect(checkUpload("video/quicktime", 10, "VIDEO")).toMatchObject({ ok: true, kind: "VIDEO" });
+    expect(acceptFor("PHOTO")).not.toContain("video/");
+    expect(acceptFor("VIDEO")).not.toContain("image/");
+  });
+});

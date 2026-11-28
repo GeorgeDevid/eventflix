@@ -77,6 +77,7 @@ export async function startUploads(
   albumId: string,
   files: FileRequest[],
   plan: Planner,
+  only?: "PHOTO" | "VIDEO",
 ) {
   if (!Array.isArray(files) || files.length === 0) throw new AlbumError("No files.");
   const clean = files.map((f) => ({
@@ -89,6 +90,7 @@ export async function startUploads(
     viewerId: viewer.id,
     albumId,
     files: clean,
+    only,
   });
   return {
     accepted: await Promise.all(

@@ -7,7 +7,8 @@ import { planUpload } from "@/server/s3";
 export async function POST(req: Request, ctx: RouteContext<"/api/albums/[id]/uploads">) {
   const { id } = await ctx.params;
   return jsonRoute(async (user) => {
-    const body = await readJson<{ files: FileRequest[] }>(req);
-    return startUploads(backend(), user, id, body.files, planUpload);
+    const body = await readJson<{ files: FileRequest[]; only?: string }>(req);
+    const only = body.only === "PHOTO" || body.only === "VIDEO" ? body.only : undefined;
+    return startUploads(backend(), user, id, body.files, planUpload, only);
   });
 }

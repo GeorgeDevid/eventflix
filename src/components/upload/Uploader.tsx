@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { filesFromDrop, fingerprint } from "@/lib/fingerprint";
-import { ACCEPT_ATTRIBUTE, checkUpload, MAX_FILES_PER_BATCH } from "@/lib/media";
+import { acceptFor, checkUpload, MAX_FILES_PER_BATCH, type MediaKind } from "@/lib/media";
 import { newResumeState, runPool, uploadFile, xhrPut, type ResumeState } from "@/lib/upload-engine";
 import type { UploadPlan } from "@/server/s3";
 
@@ -37,6 +37,9 @@ export function Uploader({ albumId }: { albumId: string }) {
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const folder = useRef<HTMLInputElement>(null);
+  /** Photos-only or Videos-only: each upload mode accepts just its own kind. */
+  const [mode, setMode] = useState<MediaKind>("PHOTO");
+  const noun = mode === "PHOTO" ? "photos" : "videos";
 
   const patch = useCallback((key: string, change: Partial<Row>) => {
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...change } : r)));
@@ -76,7 +79,7 @@ export function Uploader({ albumId }: { albumId: string }) {
     async (files: File[]) => {
       const stamp = Date.now();
       const fresh: Row[] = files.map((file, i) => {
-        const check = checkUpload(file.type, file.size);
+        const check = checkUpload(file.type, file.size, mode);
         return {
           key: `${stamp}-${i}-${file.name}`,
           file,
@@ -98,6 +101,7 @@ export function Uploader({ albumId }: { albumId: string }) {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
+              only: mode,
               files: batch.map((r, j) => ({
                 name: r.file.name,
                 type: r.file.type,
@@ -130,7 +134,7 @@ export function Uploader({ albumId }: { albumId: string }) {
       }
       await runPool(planned, CONCURRENCY, send);
     },
-    [albumId, patch, send],
+    [albumId, patch, send, mode],
   );
 
   /** EF-113: any number of files, e.g. a whole folder. Non-media files from folders are skipped quietly. */
@@ -138,10 +142,11 @@ export function Uploader({ albumId }: { albumId: string }) {
     async (list: FileList | File[], fromFolder = false) => {
       let files = Array.from(list);
       if (fromFolder) {
-        const media = files.filter((f) => !f.name.startsWith(".") && checkUpload(f.type, f.size).ok);
+        const media = files.filter((f) => !f.name.startsWith(".") && checkUpload(f.type, f.size, mode).ok);
         const skipped = files.length - media.length;
+        const kind = mode === "PHOTO" ? "photo" : "video";
         setNote(
-          `Found ${media.length} photo${media.length === 1 ? "" : "s"} and video${media.length === 1 ? "" : "s"}` +
+          `Found ${media.length} ${kind}${media.length === 1 ? "" : "s"}` +
             (skipped ? `; skipped ${skipped} other file${skipped === 1 ? "" : "s"}.` : "."),
         );
         files = media;
@@ -151,7 +156,7 @@ export function Uploader({ albumId }: { albumId: string }) {
       }
       router.refresh();
     },
-    [addBatch, router],
+    [addBatch, router, mode],
   );
 
   const retry = async (key: string) => {
@@ -200,13 +205,34 @@ export function Uploader({ albumId }: { albumId: string }) {
           dragging ? "border-accent bg-accent/10" : "border-white/15 bg-surface",
         )}
       >
-        <p className="text-lg font-semibold">Drop photos, videos or whole folders here</p>
+        <div role="tablist" aria-label="What to upload" className="flex rounded-full bg-black/40 p-1">
+          {(["PHOTO", "VIDEO"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={mode === k}
+              onClick={() => setMode(k)}
+              className={cn(
+                "rounded-full px-5 py-1.5 text-sm font-semibold transition-colors",
+                mode === k ? "bg-text text-bg" : "text-text-muted hover:text-text",
+              )}
+            >
+              {k === "PHOTO" ? "Photos" : "Videos"}
+            </button>
+          ))}
+        </div>
+        <p className="text-lg font-semibold">Drop {noun} or a whole folder here</p>
         <p className="text-sm text-text-muted">
-          JPG, PNG, HEIC, WebP, MP4, MOV · photos up to 50 MB, videos up to 5 GB · files already in this album
-          are skipped
+          {mode === "PHOTO"
+            ? "JPG, PNG, HEIC or WebP, up to 50 MB each."
+            : "MP4 or MOV, up to 5 GB each; long videos keep going if the connection drops."}{" "}
+          Files already in this album are skipped.
         </p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Button onClick={() => input.current?.click()}>Choose files</Button>
+          <Button onClick={() => input.current?.click()}>
+            {mode === "PHOTO" ? "Upload photos" : "Upload videos"}
+          </Button>
           <Button variant="secondary" onClick={() => folder.current?.click()}>
             Choose a folder
           </Button>
@@ -227,9 +253,9 @@ export function Uploader({ albumId }: { albumId: string }) {
           ref={input}
           type="file"
           multiple
-          accept={ACCEPT_ATTRIBUTE}
+          accept={acceptFor(mode)}
           className="sr-only"
-          aria-label="Choose files to upload"
+          aria-label={mode === "PHOTO" ? "Choose photos to upload" : "Choose videos to upload"}
           onChange={(e) => {
             if (e.target.files?.length) void addFiles(e.target.files);
             e.target.value = "";
